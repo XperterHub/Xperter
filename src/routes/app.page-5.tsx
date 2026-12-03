@@ -1,18 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ComingSoon } from "@/components/ComingSoon";
+import { TrackView } from "@/components/track-page";
 
 export const Route = createFileRoute("/app/page-5")({
   head: () => ({
     meta: [
-      { title: "Facet — Coming soon · Xperter" },
-      { name: "description", content: "The Facet space in Xperter is coming soon." },
-      { property: "og:title", content: "Facet — Coming soon · Xperter" },
-      { property: "og:description", content: "The Facet space in Xperter is coming soon." },
+      { title: "Track — Xperter" },
+      {
+        name: "description",
+        content:
+          "Daily expense tracker with category budgets, monthly cash flow, auto-pay investments, and company claims in Xperter.",
+      },
+      { property: "og:title", content: "Track — Xperter" },
+      {
+        property: "og:description",
+        content:
+          "Daily expense tracker with category budgets, monthly cash flow, auto-pay investments, and company claims in Xperter.",
+      },
     ],
   }),
   component: Page,
 });
 
 function Page() {
-  return <ComingSoon kind="square" name="Facet" index="05" />;
+  return <TrackView />;
 }

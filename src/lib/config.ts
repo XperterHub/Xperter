@@ -28,6 +28,6 @@ export const APP_PAGES = [
   { to: "/app/page-2", label: "Cloudup", short: "02", glyph: "rings", live: true },
   { to: "/app/page-3", label: "Task", short: "03", glyph: "cross", live: true },
   { to: "/app/page-4", label: "Vault", short: "04", glyph: "knot", live: true },
-  { to: "/app/page-5", label: "Facet", short: "05", glyph: "square", live: false },
+  { to: "/app/page-5", label: "Track", short: "05", glyph: "square", live: true },
   { to: "/app/page-6", label: "Halo", short: "06", glyph: "segments", live: false },
 ] as const;
