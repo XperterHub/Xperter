@@ -1,4 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import { animateLiquidModeSwap } from "./track-motion";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
   Calendar,
   CalendarDays,
@@ -71,6 +82,10 @@ export function TrackView() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const [activeTab, setActiveTab] = useState<TrackTabKey>("overview");
+  const tabPanelRef = useRef<HTMLDivElement>(null);
+  const tabPrevHeightRef = useRef<number | null>(null);
+  const tabDirectionRef = useRef<number>(1);
+  const hasSwitchedTabRef = useRef(false);
   const [monthPopoverOpen, setMonthPopoverOpen] = useState(false);
 
   // Filters passed between Overview -> Expenses
@@ -124,6 +139,17 @@ export function TrackView() {
     return entries.slice(0, 4);
   }, [state.expenses]);
 
+  useIsomorphicLayoutEffect(() => {
+    if (!hasSwitchedTabRef.current) return;
+    hasSwitchedTabRef.current = false;
+    return animateLiquidModeSwap(tabPanelRef.current, {
+      prevHeight: tabPrevHeightRef.current,
+      direction: tabDirectionRef.current,
+      stageSelector: ".track-tab-stage",
+      duration: 0.38,
+    });
+  }, [activeTab]);
+
   const handleSwitchTab = (
     tab: TrackTabKey,
     options?: { category?: string; claimFilter?: "Yes"; openBudgets?: boolean },
@@ -149,7 +175,14 @@ export function TrackView() {
         },
       }));
     }
-    setActiveTab(tab);
+    if (tab !== activeTab) {
+      const prevIdx = TRACK_TABS.findIndex((t) => t.key === activeTab);
+      const nextIdx = TRACK_TABS.findIndex((t) => t.key === tab);
+      tabPrevHeightRef.current = tabPanelRef.current?.offsetHeight ?? null;
+      tabDirectionRef.current = nextIdx >= prevIdx ? 1 : -1;
+      hasSwitchedTabRef.current = true;
+      setActiveTab(tab);
+    }
   };
 
   const handleShiftMonth = (delta: number) => {
@@ -657,7 +690,7 @@ export function TrackView() {
         <div
           role="tablist"
           aria-label="Track sections"
-          className="glass flex flex-wrap items-center gap-1 self-start rounded-[1.5rem] border border-glass-edge p-1 sm:rounded-full"
+          className="frost-panel glass flex flex-wrap items-center gap-1 self-start rounded-[1.5rem] border border-glass-edge p-1 sm:rounded-full"
         >
           {TRACK_TABS.map(({ key, label, icon: Icon }) => {
             const active = activeTab === key;
@@ -669,7 +702,7 @@ export function TrackView() {
                 aria-selected={active}
                 data-testid={key === "investments" ? "track-tab-invest" : `track-tab-${key}`}
                 onClick={() => handleSwitchTab(key)}
-                className={`liquid-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all ${
+                className={`liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all ${
                   active
                     ? "btn-ink shadow-sm"
                     : "text-muted-foreground hover:bg-glass-strong hover:text-foreground"
@@ -682,9 +715,10 @@ export function TrackView() {
           })}
         </div>
 
-        {/* Active Section Panel with Liquid Glass Transition */}
-        <div key={activeTab} className="animate-liquid">
-          {activeTab === "overview" && (
+        {/* Active Section Panel with GSAP Liquid Glass Transition */}
+        <div ref={tabPanelRef}>
+          <div key={activeTab} className="track-tab-stage">
+            {activeTab === "overview" && (
             <TrackOverviewTab
               snapshot={snapshot}
               currencySymbol={currency}
@@ -745,19 +779,20 @@ export function TrackView() {
             />
           )}
 
-          {activeTab === "settings" && (
-            <TrackSettingsTab
-              settings={state.settings}
-              profile={state.profile}
-              onSaveProfile={(next) => handleSaveProfile(next, false)}
-              onAutoSyncProfile={(next) => handleSaveProfile(next, true)}
-              onSaveSettings={handleSaveSettings}
-              onExportCsv={handleExportCsv}
-              onImportCsvFile={handleImportCsvFile}
-              onRequestRestoreSample={() => setConfirmRestoreOpen(true)}
-              onRequestClearAll={() => setConfirmBlankOpen(true)}
-            />
-          )}
+            {activeTab === "settings" && (
+              <TrackSettingsTab
+                settings={state.settings}
+                profile={state.profile}
+                onSaveProfile={(next) => handleSaveProfile(next, false)}
+                onAutoSyncProfile={(next) => handleSaveProfile(next, true)}
+                onSaveSettings={handleSaveSettings}
+                onExportCsv={handleExportCsv}
+                onImportCsvFile={handleImportCsvFile}
+                onRequestRestoreSample={() => setConfirmRestoreOpen(true)}
+                onRequestClearAll={() => setConfirmBlankOpen(true)}
+              />
+            )}
+          </div>
         </div>
       </div>
 

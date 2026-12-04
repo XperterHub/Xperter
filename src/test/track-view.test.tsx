@@ -298,11 +298,18 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(autoTab).toHaveAttribute("aria-selected", "true");
     const autoPanel = await within(modal).findByTestId("expense-auto-panel");
 
+    // Auto upload area retains ONLY the Upload Receipt button (removes Bulk Upload, helper text & Auto-log toggle)
+    expect(within(autoPanel).getByTestId("auto-single-upload-btn")).toBeInTheDocument();
+    expect(within(autoPanel).queryByTestId("auto-bulk-upload-btn")).toBeNull();
+    expect(within(autoPanel).queryByTestId("auto-instant-submit-switch")).toBeNull();
+    expect(within(autoPanel).queryByText(/Drop Images, PDF, TXT/i)).toBeNull();
+    expect(within(autoPanel).queryByText(/Auto-log on upload/i)).toBeNull();
+
     // Company Claim switch exists in Auto mode too
     const autoClaimSwitch = within(autoPanel).getByTestId("auto-company-claim-switch");
     fireEvent.click(autoClaimSwitch);
 
-    // Upload bulk receipt files -> automatically sorted into category, method, amount & stamped Claim: Yes
+    // Upload receipt files -> automatically sorted into category, method, amount & stamped Claim: Yes
     const receiptA = new File(
       ["Swiggy Dinner Bowl\nDate: 2026-12-03\nPaid via UPI\nTotal: ₹290"],
       "swiggy_dinner.txt",
@@ -314,8 +321,9 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
       { type: "text/plain" },
     );
 
-    const bulkInput = within(autoPanel).getByTestId("auto-bulk-file-input") as HTMLInputElement;
-    fireEvent.change(bulkInput, { target: { files: [receiptA, receiptB] } });
+    const fileInput = within(autoPanel).getByTestId("auto-single-file-input") as HTMLInputElement;
+    expect(fileInput.multiple).toBe(true);
+    fireEvent.change(fileInput, { target: { files: [receiptA, receiptB] } });
 
     const queue = await within(autoPanel).findByTestId("auto-parsed-queue");
     expect(within(queue).getByText("Auto-Sorted Entries (2)")).toBeInTheDocument();

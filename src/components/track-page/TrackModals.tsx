@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Calendar,
   CloudCheck,
   FileSpreadsheet,
-  FolderUp,
   Loader2,
   MapPin,
   PiggyBank,
@@ -16,7 +15,14 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { animateLiquidCollapse, animateLiquidExpand } from "./track-motion";
+import {
+  animateLiquidCollapse,
+  animateLiquidExpand,
+  animateLiquidModeSwap,
+  animateLiquidPill,
+} from "./track-motion";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
   connectTrackGoogleDrive,
   getTrackDriveStatus,
@@ -91,20 +97,42 @@ function CompanyClaimCard({
   onClaimChange: (checked: boolean) => void;
   onStatusChange: (status: ClaimStatus) => void;
 }) {
+  const statusWrapRef = useRef<HTMLDivElement>(null);
+  const shouldAnimateStatusRef = useRef(false);
+  const [renderStatus, setRenderStatus] = useState(claim === "Yes");
+
+  useIsomorphicLayoutEffect(() => {
+    if (claim === "Yes") {
+      setRenderStatus(true);
+    } else if (renderStatus) {
+      shouldAnimateStatusRef.current = false;
+      animateLiquidCollapse(statusWrapRef.current, () => setRenderStatus(false), 0.16);
+    }
+  }, [claim, renderStatus]);
+
+  useEffect(() => {
+    if (!renderStatus || claim !== "Yes" || !shouldAnimateStatusRef.current) return;
+    shouldAnimateStatusRef.current = false;
+    return animateLiquidExpand(statusWrapRef.current, { duration: 0.32 });
+  }, [renderStatus, claim]);
+
   return (
-    <div className="rounded-2xl border border-glass-edge bg-glass/40 p-3">
+    <div className="modal-flow-row frost-panel rounded-2xl border border-glass-edge p-3.5 transition-colors">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium text-foreground">Company Claim</p>
         <Switch
           data-testid={switchTestId}
           checked={claim === "Yes"}
           aria-label={switchAriaLabel}
-          onCheckedChange={onClaimChange}
+          onCheckedChange={(checked) => {
+            shouldAnimateStatusRef.current = checked;
+            onClaimChange(checked);
+          }}
         />
       </div>
 
-      {claim === "Yes" && (
-        <div className="mt-3 border-t border-glass-edge pt-2.5">
+      {renderStatus && (
+        <div ref={statusWrapRef} className="mt-3 border-t border-glass-edge pt-2.5">
           <label
             htmlFor={selectId}
             className="mb-1 block text-xs font-medium text-muted-foreground"
@@ -186,9 +214,12 @@ export function ExpenseModal({
   const travelFieldsRef = useRef<HTMLDivElement>(null);
   const shouldAnimateTravelRef = useRef(false);
   const modePanelRef = useRef<HTMLDivElement>(null);
+  const modePillRef = useRef<HTMLDivElement>(null);
+  const prevModeHeightRef = useRef<number | null>(null);
+  const modeDirectionRef = useRef<number>(1);
+  const hasSwitchedModeRef = useRef(false);
   const autoQueueRef = useRef<HTMLDivElement>(null);
   const singleFileInputRef = useRef<HTMLInputElement>(null);
-  const bulkFileInputRef = useRef<HTMLInputElement>(null);
 
   const [entryMode, setEntryMode] = useState<"manual" | "auto">("manual");
 
@@ -209,7 +240,6 @@ export function ExpenseModal({
   const [autoDrafts, setAutoDrafts] = useState<ParsedReceiptDraft[]>([]);
   const [autoClaim, setAutoClaim] = useState<ClaimFlag>("No");
   const [autoClaimStatus, setAutoClaimStatus] = useState<ClaimStatus>("Applied");
-  const [autoInstantLog, setAutoInstantLog] = useState(false);
   const [parsingReceipts, setParsingReceipts] = useState(false);
   const [submittingAuto, setSubmittingAuto] = useState(false);
   const [autoError, setAutoError] = useState<string | null>(null);
@@ -222,6 +252,8 @@ export function ExpenseModal({
   useEffect(() => {
     if (!open) return;
     shouldAnimateTravelRef.current = false;
+    hasSwitchedModeRef.current = false;
+    prevModeHeightRef.current = null;
     setEntryMode("manual");
     setAutoDrafts([]);
     setAutoClaim("No");
@@ -272,15 +304,32 @@ export function ExpenseModal({
     });
   }, [renderTravelFields, isTravelCategory]);
 
+  useIsomorphicLayoutEffect(() => {
+    if (!open) return;
+    return animateLiquidPill(modePillRef.current, entryMode === "auto" ? 1 : 0, !hasSwitchedModeRef.current);
+  }, [open, entryMode]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open || !hasSwitchedModeRef.current) return;
+    hasSwitchedModeRef.current = false;
+    return animateLiquidModeSwap(modePanelRef.current, {
+      prevHeight: prevModeHeightRef.current,
+      direction: modeDirectionRef.current,
+      stageSelector: ".modal-mode-stage",
+      itemSelector: ".modal-flow-row",
+      duration: 0.42,
+    });
+  }, [entryMode, open]);
+
   const handleModeSwitch = (nextMode: "manual" | "auto") => {
     if (nextMode === entryMode) return;
     triggerSettingsHaptic(true);
     playSettingsLiquidSound(true);
+    prevModeHeightRef.current = modePanelRef.current?.offsetHeight ?? null;
+    modeDirectionRef.current = nextMode === "auto" ? 1 : -1;
+    hasSwitchedModeRef.current = true;
     setEntryMode(nextMode);
     setDriveStatus(getTrackDriveStatus());
-    window.requestAnimationFrame(() => {
-      animateLiquidExpand(modePanelRef.current, { duration: 0.34 });
-    });
   };
 
   const handleCategoryChange = (nextCategory: string) => {
@@ -459,24 +508,14 @@ export function ExpenseModal({
         claimStatus: autoClaim === "Yes" ? autoClaimStatus : d.claimStatus,
       }));
 
-      const allConfident =
-        autoInstantLog &&
-        stamped.length > 0 &&
-        stamped.every((d) => Number.isFinite(d.amount) && d.amount !== 0 && Boolean(d.description.trim()));
-
-      if (allConfident) {
-        await submitAutoDraftsList(stamped);
-        return;
-      }
-
       setAutoDrafts((prev) => [...prev, ...stamped]);
       triggerSettingsHaptic(true);
       playSettingsLiquidSound(true);
       window.requestAnimationFrame(() => {
         animateLiquidExpand(autoQueueRef.current, {
           itemSelector: ".auto-draft-card",
-          duration: 0.38,
-          stagger: 0.04,
+          duration: 0.42,
+          stagger: 0.045,
         });
       });
     } catch (err) {
@@ -554,10 +593,10 @@ export function ExpenseModal({
     >
       <DialogContent
         data-testid="track-expense-dialog"
-        className="max-h-[90dvh] w-[min(94vw,36rem)] overflow-y-auto glass-scroll p-5 sm:p-6"
+        className="frost-panel max-h-[90dvh] w-[min(94vw,36rem)] overflow-y-auto glass-scroll p-5 sm:p-6"
       >
-        <DialogHeader className="border-b border-glass-edge pb-3 text-left">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold tracking-tight">
+        <DialogHeader className="border-b border-glass-edge pb-3.5 text-left">
+          <DialogTitle className="flex items-center gap-2 text-base font-medium tracking-tight">
             <Receipt className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>{initialExpense ? "Edit Expense" : "Log Expense"}</span>
           </DialogTitle>
@@ -569,17 +608,23 @@ export function ExpenseModal({
             <div
               role="tablist"
               aria-label="Expense entry mode"
-              className="mt-3 grid w-full grid-cols-2 rounded-full border border-glass-edge bg-glass/60 p-1"
+              className="glass relative mt-3.5 grid w-full grid-cols-2 rounded-full border border-glass-edge p-1 shadow-[inset_0_1px_0_var(--glass-inner-shine)]"
             >
+              <div
+                ref={modePillRef}
+                aria-hidden="true"
+                className="btn-ink pointer-events-none absolute bottom-1 left-1 top-1 rounded-full shadow-sm will-change-transform"
+                style={{ width: "calc(50% - 4px)" }}
+              />
               <button
                 type="button"
                 role="tab"
                 data-testid="expense-mode-manual"
                 aria-selected={entryMode === "manual"}
                 onClick={() => handleModeSwitch("manual")}
-                className={`liquid-press inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
+                className={`relative z-10 inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors duration-200 ${
                   entryMode === "manual"
-                    ? "btn-ink shadow-sm"
+                    ? "text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -592,9 +637,9 @@ export function ExpenseModal({
                 data-testid="expense-mode-auto"
                 aria-selected={entryMode === "auto"}
                 onClick={() => handleModeSwitch("auto")}
-                className={`liquid-press inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
+                className={`relative z-10 inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors duration-200 ${
                   entryMode === "auto"
-                    ? "btn-ink shadow-sm"
+                    ? "text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -605,9 +650,9 @@ export function ExpenseModal({
           )}
         </DialogHeader>
 
-        <div ref={modePanelRef} className="mt-3">
+        <div ref={modePanelRef} className="mt-3.5">
           {entryMode === "manual" || initialExpense ? (
-            <form onSubmit={handleSubmitManual} noValidate className="space-y-3.5">
+            <form onSubmit={handleSubmitManual} noValidate className="modal-mode-stage space-y-3.5">
               {errorEntries.length > 0 && (
                 <div
                   ref={errorSummaryRef}
@@ -627,7 +672,7 @@ export function ExpenseModal({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="modal-flow-row grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="exp-date" className="mb-1 block text-xs font-medium text-muted-foreground">
                     Date
@@ -692,7 +737,7 @@ export function ExpenseModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="modal-flow-row grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="exp-category-trigger" className="mb-1 block text-xs font-medium text-muted-foreground">
                     Category
@@ -736,7 +781,7 @@ export function ExpenseModal({
                 </div>
               </div>
 
-              <div>
+              <div className="modal-flow-row">
                 <label htmlFor="exp-desc" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Description
                 </label>
@@ -820,7 +865,7 @@ export function ExpenseModal({
               />
 
               {/* Compact Google Drive Status Strip */}
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-glass-edge bg-glass/35 px-3 py-2 text-[11px]">
+              <div className="modal-flow-row frost-panel flex items-center justify-between gap-2 rounded-2xl border border-glass-edge px-3.5 py-2.5 text-[11px]">
                 <span className="flex items-center gap-1.5 truncate text-muted-foreground">
                   <CloudCheck
                     className={`h-3.5 w-3.5 shrink-0 ${
@@ -848,28 +893,28 @@ export function ExpenseModal({
                 )}
               </div>
 
-              <div className="flex items-center gap-2.5 border-t border-glass-edge pt-3">
+              <div className="modal-flow-row flex items-center gap-2.5 border-t border-glass-edge pt-3">
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => onOpenChange(false)}
-                  className="glass settings-trigger-btn h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
+                  className="glass settings-trigger-btn liquid-press h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   data-testid="save-expense-btn"
-                  className="btn-ink settings-trigger-btn h-10 flex-1 rounded-full text-xs font-semibold"
+                  className="btn-ink settings-trigger-btn liquid-press h-10 flex-1 rounded-full text-xs font-semibold"
                 >
                   {initialExpense ? "Save Changes" : "Save Expense"}
                 </Button>
               </div>
             </form>
           ) : (
-            <div data-testid="expense-auto-panel" className="space-y-3.5">
+            <div data-testid="expense-auto-panel" className="modal-mode-stage space-y-3.5">
               {/* Google Drive Sync Bar */}
-              <div className="glass flex items-center justify-between gap-2 rounded-2xl border border-glass-edge px-3.5 py-2.5">
+              <div className="modal-flow-row frost-panel flex items-center justify-between gap-2 rounded-2xl border border-glass-edge px-3.5 py-2.5">
                 <div className="flex min-w-0 items-center gap-2 text-xs">
                   <CloudCheck
                     className={`h-4 w-4 shrink-0 ${
@@ -897,7 +942,7 @@ export function ExpenseModal({
                     data-testid="track-connect-drive-btn"
                     disabled={connectingDrive}
                     onClick={handleConnectDrive}
-                    className="btn-ink settings-trigger-btn h-7 rounded-full px-3 text-[11px] font-semibold"
+                    className="btn-ink settings-trigger-btn liquid-press h-7 rounded-full px-3 text-[11px] font-semibold"
                   >
                     {connectingDrive ? "Connecting..." : "Connect Drive"}
                   </Button>
@@ -913,23 +958,10 @@ export function ExpenseModal({
                 </div>
               )}
 
-              {/* Hidden Single & Bulk File Inputs */}
+              {/* Hidden Receipt File Input (supports single or multiple receipt selection) */}
               <input
                 ref={singleFileInputRef}
                 data-testid="auto-single-file-input"
-                type="file"
-                accept="image/*,.pdf,.csv,.txt,.json,.html,.htm,.eml"
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files?.length) {
-                    void handleReceiptFilesSelected(e.target.files);
-                  }
-                  e.currentTarget.value = "";
-                }}
-              />
-              <input
-                ref={bulkFileInputRef}
-                data-testid="auto-bulk-file-input"
                 type="file"
                 multiple
                 accept="image/*,.pdf,.csv,.txt,.json,.html,.htm,.eml"
@@ -942,7 +974,7 @@ export function ExpenseModal({
                 }}
               />
 
-              {/* Single & Bulk Upload Dropzone */}
+              {/* Streamlined Upload Receipt Liquid Glass Card */}
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -956,60 +988,27 @@ export function ExpenseModal({
                     void handleReceiptFilesSelected(e.dataTransfer.files);
                   }
                 }}
-                className={`rounded-2xl border border-dashed p-4 text-center transition-colors ${
+                className={`modal-flow-row frost-panel flex items-center justify-center rounded-2xl border border-dashed p-5 transition-all duration-300 ${
                   isDraggingFiles
-                    ? "border-primary bg-glass-strong/70"
-                    : "border-glass-edge bg-glass/35"
+                    ? "scale-[1.01] border-primary bg-glass-strong/75"
+                    : "border-glass-edge"
                 }`}
               >
-                <div className="flex flex-col items-center gap-2.5">
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      data-testid="auto-single-upload-btn"
-                      disabled={parsingReceipts || submittingAuto}
-                      onClick={() => singleFileInputRef.current?.click()}
-                      className="btn-ink settings-trigger-btn h-9 gap-1.5 rounded-full px-4 text-xs font-semibold"
-                    >
-                      {parsingReceipts ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      <span>Upload Receipt</span>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      data-testid="auto-bulk-upload-btn"
-                      disabled={parsingReceipts || submittingAuto}
-                      onClick={() => bulkFileInputRef.current?.click()}
-                      className="glass settings-trigger-btn h-9 gap-1.5 rounded-full border border-glass-edge px-4 text-xs font-semibold"
-                    >
-                      <FolderUp className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Bulk Upload</span>
-                    </Button>
-                  </div>
-
-                  <p className="text-[11px] text-muted-foreground">
-                    Drop Images, PDF, TXT, or CSV receipts · Auto-sorts &amp; syncs to Drive
-                  </p>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-glass-edge/60 pt-2.5 text-left">
-                  <span className="text-[11px] font-medium text-foreground">
-                    Auto-log on upload
-                  </span>
-                  <Switch
-                    data-testid="auto-instant-submit-switch"
-                    checked={autoInstantLog}
-                    aria-label="Auto-log confident receipts immediately on upload"
-                    onCheckedChange={setAutoInstantLog}
-                  />
-                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="auto-single-upload-btn"
+                  disabled={parsingReceipts || submittingAuto}
+                  onClick={() => singleFileInputRef.current?.click()}
+                  className="btn-ink settings-trigger-btn liquid-press h-10 gap-2 rounded-full px-5 text-xs font-semibold shadow-sm"
+                >
+                  {parsingReceipts ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>Upload Receipt</span>
+                </Button>
               </div>
 
               {/* Company Claim Switch (Available & Synced in Auto Mode) */}
@@ -1025,7 +1024,7 @@ export function ExpenseModal({
 
               {/* Sorted Parsed Receipt Review Queue */}
               {autoDrafts.length > 0 && (
-                <div ref={autoQueueRef} data-testid="auto-parsed-queue" className="space-y-2.5">
+                <div ref={autoQueueRef} data-testid="auto-parsed-queue" className="modal-flow-row space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                       <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
@@ -1033,7 +1032,9 @@ export function ExpenseModal({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setAutoDrafts([])}
+                      onClick={() =>
+                        animateLiquidCollapse(autoQueueRef.current, () => setAutoDrafts([]), 0.18)
+                      }
                       className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground"
                     >
                       Clear all
@@ -1047,7 +1048,7 @@ export function ExpenseModal({
                         <div
                           key={draft.draftId}
                           data-testid={`auto-draft-${draft.draftId}`}
-                          className="auto-draft-card glass space-y-2 rounded-2xl border border-glass-edge p-3"
+                          className="auto-draft-card frost-panel space-y-2 rounded-2xl border border-glass-edge p-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-1.5">
@@ -1086,7 +1087,16 @@ export function ExpenseModal({
                               <button
                                 type="button"
                                 aria-label={`Remove ${draft.fileName}`}
-                                onClick={() => removeAutoDraft(draft.draftId)}
+                                onClick={(e) => {
+                                  const cardEl = e.currentTarget.closest(
+                                    ".auto-draft-card",
+                                  ) as HTMLElement | null;
+                                  animateLiquidCollapse(
+                                    cardEl,
+                                    () => removeAutoDraft(draft.draftId),
+                                    0.18,
+                                  );
+                                }}
                                 className="cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                               >
                                 <X className="h-3.5 w-3.5" />
@@ -1205,12 +1215,12 @@ export function ExpenseModal({
                 </div>
               )}
 
-              <div className="flex items-center gap-2.5 border-t border-glass-edge pt-3">
+              <div className="modal-flow-row flex items-center gap-2.5 border-t border-glass-edge pt-3">
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => onOpenChange(false)}
-                  className="glass settings-trigger-btn h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
+                  className="glass settings-trigger-btn liquid-press h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
                 >
                   Cancel
                 </Button>
@@ -1219,7 +1229,7 @@ export function ExpenseModal({
                   data-testid="save-auto-expenses-btn"
                   disabled={parsingReceipts || submittingAuto || autoDrafts.length === 0}
                   onClick={() => void submitAutoDraftsList(autoDrafts)}
-                  className="btn-ink settings-trigger-btn h-10 flex-1 rounded-full text-xs font-semibold"
+                  className="btn-ink settings-trigger-btn liquid-press h-10 flex-1 rounded-full text-xs font-semibold"
                 >
                   {submittingAuto
                     ? "Syncing to Drive..."
@@ -1353,7 +1363,7 @@ export function InvestmentModal({
     >
       <DialogContent
         data-testid="track-investment-modal"
-        className="max-h-[90dvh] w-[min(94vw,30rem)] overflow-y-auto glass-scroll p-5 sm:p-6"
+        className="frost-panel max-h-[90dvh] w-[min(94vw,30rem)] overflow-y-auto glass-scroll p-5 sm:p-6"
       >
         <DialogHeader className="border-b border-glass-edge pb-3 text-left">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold tracking-tight">
@@ -1545,7 +1555,7 @@ export function DayDetailModal({
         }
       }}
     >
-      <DialogContent className="max-h-[88dvh] w-[min(94vw,30rem)] overflow-y-auto glass-scroll p-5 sm:p-6">
+      <DialogContent className="frost-panel max-h-[88dvh] w-[min(94vw,30rem)] overflow-y-auto glass-scroll p-5 sm:p-6">
         {row && (
           <>
             <DialogHeader className="border-b border-glass-edge pb-3 text-left">

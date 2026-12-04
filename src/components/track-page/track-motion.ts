@@ -110,3 +110,146 @@ export function animateLiquidCollapse(
     onComplete,
   });
 }
+
+/**
+ * Slides a Liquid Glass segmented-control active pill cleanly with a droplet settle.
+ */
+export function animateLiquidPill(
+  pillEl: HTMLElement | null,
+  index: number,
+  immediate = false,
+): () => void {
+  if (!pillEl) return () => {};
+
+  const targetX = index * 100;
+  if (immediate || prefersReducedMotion()) {
+    gsap.killTweensOf(pillEl);
+    gsap.set(pillEl, {
+      xPercent: targetX,
+      scaleX: 1,
+      scaleY: 1,
+    });
+    return () => {};
+  }
+
+  const ctx = gsap.context(() => {
+    gsap.killTweensOf(pillEl);
+    const tl = gsap.timeline();
+    tl.to(pillEl, {
+      xPercent: targetX,
+      scaleX: 1.06,
+      scaleY: 0.94,
+      duration: 0.22,
+      ease: "power2.out",
+    }).to(pillEl, {
+      scaleX: 1,
+      scaleY: 1,
+      duration: 0.3,
+      ease: "back.out(2.1)",
+    });
+  }, pillEl);
+
+  return () => ctx.revert();
+}
+
+/**
+ * Morphs container height and crossfades swapped mode content horizontally
+ * using GSAP Liquid Glass physics (no height:0 flicker).
+ */
+export function animateLiquidModeSwap(
+  container: HTMLElement | null,
+  options?: {
+    prevHeight?: number | null;
+    direction?: number;
+    stageSelector?: string;
+    itemSelector?: string;
+    duration?: number;
+  },
+): () => void {
+  if (!container) return () => {};
+
+  const reduce = prefersReducedMotion();
+  const duration = options?.duration ?? 0.42;
+  const direction = options?.direction ?? 1;
+  const stageEl = options?.stageSelector
+    ? (container.querySelector(options.stageSelector) as HTMLElement | null)
+    : container;
+
+  if (reduce) {
+    gsap.set(container, { clearProps: "height,overflow,opacity,transform,filter" });
+    if (stageEl) {
+      gsap.set(stageEl, { clearProps: "opacity,transform,filter" });
+    }
+    if (options?.itemSelector) {
+      gsap.set(container.querySelectorAll(options.itemSelector), {
+        clearProps: "opacity,transform",
+      });
+    }
+    return () => {};
+  }
+
+  const ctx = gsap.context(() => {
+    gsap.killTweensOf(container);
+
+    const prevH = options?.prevHeight ?? 0;
+    const nextH = container.scrollHeight;
+    if (prevH > 0 && nextH > 0 && Math.abs(nextH - prevH) > 2) {
+      gsap.fromTo(
+        container,
+        { height: prevH, overflow: "hidden" },
+        {
+          height: nextH,
+          duration: Math.max(0.32, duration - 0.04),
+          ease: "power3.out",
+          clearProps: "height,overflow",
+        },
+      );
+    } else {
+      gsap.set(container, { clearProps: "height,overflow" });
+    }
+
+    if (stageEl) {
+      gsap.killTweensOf(stageEl);
+      gsap.fromTo(
+        stageEl,
+        {
+          opacity: 0,
+          x: direction * 18,
+          scale: 0.985,
+          filter: "blur(6px)",
+        },
+        {
+          opacity: 1,
+          x: 0,
+          scale: 1,
+          filter: "blur(0px)",
+          duration,
+          ease: "power3.out",
+          clearProps: "transform,filter,opacity",
+        },
+      );
+    }
+
+    if (options?.itemSelector) {
+      const items = container.querySelectorAll(options.itemSelector);
+      if (items.length > 0) {
+        gsap.killTweensOf(items);
+        gsap.fromTo(
+          items,
+          { opacity: 0, y: 8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: Math.max(0.24, duration - 0.1),
+            stagger: 0.032,
+            delay: 0.03,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+          },
+        );
+      }
+    }
+  }, container);
+
+  return () => ctx.revert();
+}
