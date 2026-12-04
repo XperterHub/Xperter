@@ -12,10 +12,16 @@ import {
   XPERTER_ROOT_FOLDER_NAME,
 } from "@/lib/xperter-drive-organizer";
 import {
+  inferIndianReceipt,
+  classifyIndianReceiptCategory,
+  detectIndianPaymentMethod,
+  extractIndianAmountWithModel,
+  extractIndianTravelRoute,
+} from "@/lib/indian-receipt-model";
+import {
   exportExpensesToCsv,
   importExpensesFromCsv,
   parseFlexibleDateToIso,
-  roundCurrency,
   type ClaimFlag,
   type ClaimStatus,
   type TrackExpense,
@@ -35,8 +41,9 @@ export interface ParsedReceiptDraft {
   to: string;
   claim: ClaimFlag;
   claimStatus: ClaimStatus;
-  confidence: "high" | "needs-amount";
+  confidence: "high" | "medium" | "needs-amount";
   extractionSource: "csv" | "text" | "pdf" | "ocr" | "filename";
+  matchedLabel?: string | undefined;
 }
 
 export interface TrackDriveSyncStatus {
@@ -46,345 +53,21 @@ export interface TrackDriveSyncStatus {
 
 const TRACK_LEDGER_DRIVE_FILE_ID_KEY = "xperter.track.drive.ledgerFileId";
 
-const CATEGORY_KEYWORDS: Array<{ category: string; keywords: string[] }> = [
-  {
-    category: "Travel",
-    keywords: [
-      "flight",
-      "indigo",
-      "air india",
-      "vistara",
-      "akasa",
-      "spicejet",
-      "irctc",
-      "railway",
-      "train",
-      "redbus",
-      "bus ticket",
-      "boarding",
-      "pnr",
-      "hotel",
-      "makemytrip",
-      "goibibo",
-      "booking.com",
-      "oyo",
-      "airbnb",
-      "airport",
-      "toll",
-      "expressway",
-    ],
-  },
-  {
-    category: "Food & Dining",
-    keywords: [
-      "swiggy",
-      "zomato",
-      "restaurant",
-      "cafe",
-      "coffee",
-      "starbucks",
-      "kfc",
-      "mcdonald",
-      "domino",
-      "pizza",
-      "biryani",
-      "dinner",
-      "lunch",
-      "breakfast",
-      "dosa",
-      "idli",
-      "bakery",
-      "icecream",
-      "wow! china",
-      "wow china",
-      "bistro",
-      "dhaba",
-      "toing",
-      "eats",
-      "dining",
-      "food",
-    ],
-  },
-  {
-    category: "Groceries",
-    keywords: [
-      "bigbasket",
-      "blinkit",
-      "zepto",
-      "instamart",
-      "dmart",
-      "reliance fresh",
-      "supermarket",
-      "grocery",
-      "groceries",
-      "vegetables",
-      "fruits",
-      "milk",
-      "paneer",
-      "oil",
-      "provision",
-      "more retail",
-      "spar",
-    ],
-  },
-  {
-    category: "Transport",
-    keywords: [
-      "uber",
-      "ola",
-      "rapido",
-      "metro",
-      "namma metro",
-      "bmtc",
-      "auto",
-      "cab",
-      "taxi",
-      "petrol",
-      "diesel",
-      "fuel",
-      "indian oil",
-      "hpcl",
-      "bpcl",
-      "shell",
-      "parking",
-      "commute",
-    ],
-  },
-  {
-    category: "Utilities & Bills",
-    keywords: [
-      "electricity",
-      "bescom",
-      "tneb",
-      "water bill",
-      "gas bill",
-      "piped gas",
-      "broadband",
-      "act fibernet",
-      "airtel",
-      "jio",
-      "vodafone",
-      "bsnl",
-      "recharge",
-      "postpaid",
-      "prepaid",
-      "wifi",
-      "utility",
-      "laundry",
-      "detergent",
-      "billdesk",
-    ],
-  },
-  {
-    category: "Shopping",
-    keywords: [
-      "amazon",
-      "flipkart",
-      "myntra",
-      "ajio",
-      "nykaa",
-      "meesho",
-      "decathlon",
-      "croma",
-      "reliance digital",
-      "mall",
-      "apparel",
-      "footwear",
-      "clothing",
-      "electronics",
-      "ikea",
-    ],
-  },
-  {
-    category: "Health",
-    keywords: [
-      "pharmacy",
-      "apollo",
-      "medplus",
-      "1mg",
-      "pharmeasy",
-      "netmeds",
-      "hospital",
-      "clinic",
-      "doctor",
-      "diagnostic",
-      "lab test",
-      "medical",
-      "medicine",
-      "dental",
-      "health",
-    ],
-  },
-  {
-    category: "Education",
-    keywords: [
-      "udemy",
-      "coursera",
-      "edx",
-      "tuition",
-      "university",
-      "college",
-      "school",
-      "exam",
-      "book",
-      "stationery",
-      "certification",
-      "course",
-    ],
-  },
-  {
-    category: "Entertainment",
-    keywords: [
-      "bookmyshow",
-      "pvr",
-      "inox",
-      "cinema",
-      "movie",
-      "concert",
-      "ticketnew",
-      "steam",
-      "playstation",
-      "xbox",
-      "gaming",
-      "event",
-    ],
-  },
-  {
-    category: "Subscriptions",
-    keywords: [
-      "netflix",
-      "spotify",
-      "youtube premium",
-      "amazon prime",
-      "hotstar",
-      "jiohotstar",
-      "icloud",
-      "google one",
-      "adobe",
-      "openai",
-      "chatgpt",
-      "notion",
-      "figma",
-      "subscription",
-      "renewal",
-    ],
-  },
-  {
-    category: "Rent / Housing",
-    keywords: [
-      "rent",
-      "landlord",
-      "lease",
-      "maintenance",
-      "society",
-      "brokerage",
-      "hostel",
-      "pg rent",
-      "housing",
-      "nobroker",
-    ],
-  },
-];
-
-const PAYMENT_KEYWORDS: Array<{ method: TrackPaymentMethod; keywords: string[] }> = [
-  {
-    method: "UPI",
-    keywords: ["upi", "gpay", "google pay", "phonepe", "paytm", "bhim", "vpa", "@ok", "@ybl", "@ibl"],
-  },
-  {
-    method: "Credit Card",
-    keywords: ["credit card", "visa credit", "mastercard", "amex", "rupay credit", "cc ending"],
-  },
-  {
-    method: "Debit Card",
-    keywords: ["debit card", "atm card", "visa debit", "maestro", "dc ending"],
-  },
-  {
-    method: "Net Banking",
-    keywords: ["net banking", "netbanking", "neft", "imps", "rtgs", "bank transfer"],
-  },
-  {
-    method: "Cash",
-    keywords: ["cash", "paid by cash", "cash memo"],
-  },
-];
-
-function matchAvailableCategory(candidate: string, categoryNames: string[]): string {
-  const exact = categoryNames.find((c) => c.toLowerCase() === candidate.toLowerCase());
-  if (exact) return exact;
-  return categoryNames.find((c) => c.toLowerCase() === "other") ?? categoryNames[0] ?? "Other";
-}
-
+// Exported wrappers backed by the trained Indian receipt micro-model
 export function classifyReceiptCategory(text: string, categoryNames: string[]): string {
-  const lower = text.toLowerCase();
-  for (const rule of CATEGORY_KEYWORDS) {
-    if (rule.keywords.some((kw) => lower.includes(kw))) {
-      return matchAvailableCategory(rule.category, categoryNames);
-    }
-  }
-  return matchAvailableCategory("Other", categoryNames);
+  return classifyIndianReceiptCategory(text, categoryNames);
 }
 
 export function detectPaymentMethod(text: string): TrackPaymentMethod {
-  const lower = text.toLowerCase();
-  for (const rule of PAYMENT_KEYWORDS) {
-    if (rule.keywords.some((kw) => lower.includes(kw))) {
-      return rule.method;
-    }
-  }
-  return "UPI";
-}
-
-function parseNumericToken(raw: string): number | null {
-  const cleaned = raw.replace(/,/g, "").trim();
-  const parsed = Number(cleaned);
-  if (!Number.isFinite(parsed) || parsed === 0) return null;
-  if (Math.abs(parsed) > 10_000_000) return null;
-  return roundCurrency(parsed);
+  return detectIndianPaymentMethod(text);
 }
 
 export function extractAmountFromText(text: string): number | null {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  return extractIndianAmountWithModel(text).amount;
+}
 
-  // 1. Highest priority: explicit total/payable lines in reverse scan (bottom totals)
-  const totalRegex =
-    /(?:grand\s*total|net\s*payable|amount\s*paid|total\s*payable|total\s*amount|bill\s*amount|total|paid|amount)\s*[:=\-]?\s*(?:₹|rs\.?|inr|\$|€|£)?\s*(-?\d[\d,]*(?:\.\d{1,2})?)/i;
-
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i]!;
-    if (/sub\s*total|subtotal/i.test(line) && i < lines.length - 1) continue;
-    const m = line.match(totalRegex);
-    if (m?.[1]) {
-      const n = parseNumericToken(m[1]);
-      if (n !== null) return n;
-    }
-  }
-
-  // 2. Explicit currency symbol expressions (e.g. ₹450.50, INR 1299, Rs. 320)
-  const currencyMatches = Array.from(
-    text.matchAll(/(?:₹|rs\.?|inr|\$|€|£)\s*(-?\d[\d,]*(?:\.\d{1,2})?)/gi),
-  );
-  if (currencyMatches.length > 0) {
-    const last = currencyMatches[currencyMatches.length - 1];
-    if (last?.[1]) {
-      const n = parseNumericToken(last[1]);
-      if (n !== null) return n;
-    }
-  }
-
-  // 3. Filename-style tokens (e.g., Swiggy_450.jpg or Receipt-1299.50.pdf)
-  const numericCandidates = Array.from(text.matchAll(/(?:^|[_\-\s])(\d{2,6}(?:\.\d{1,2})?)(?=[_\-.\s]|$)/g))
-    .map((m) => parseNumericToken(m[1] ?? ""))
-    .filter((n): n is number => n !== null && n > 0 && !(n >= 1900 && n <= 2100));
-
-  if (numericCandidates.length > 0) {
-    return numericCandidates[numericCandidates.length - 1]!;
-  }
-
-  return null;
+export function extractTravelRoute(text: string): { from: string; to: string } {
+  return extractIndianTravelRoute(text);
 }
 
 export function extractDateFromText(text: string, fallbackIso: string): string {
@@ -400,105 +83,117 @@ export function extractDateFromText(text: string, fallbackIso: string): string {
   return fallbackIso;
 }
 
-export function extractTravelRoute(text: string): { from: string; to: string } {
-  const explicitFrom = text.match(/(?:^|\n)\s*from\s*[:\-]\s*([^\n,;]+)/i)?.[1]?.trim() ?? "";
-  const explicitTo = text.match(/(?:^|\n)\s*to\s*[:\-]\s*([^\n,;]+)/i)?.[1]?.trim() ?? "";
-  if (explicitFrom || explicitTo) {
-    return {
-      from: explicitFrom.slice(0, 60),
-      to: explicitTo.slice(0, 60),
-    };
-  }
+// ----------------------------------------------------------------------------
+// Pure-JS PDF Text & TJ Array Extractor (Fallback + Non-DOM Environments)
+// ----------------------------------------------------------------------------
 
-  const inlineRoute = text.match(
-    /\b([A-Za-z0-9][A-Za-z0-9\s]{1,28}?)\s+(?:to|->|→)\s+([A-Za-z0-9][A-Za-z0-9\s]{1,28}?)(?=\s*(?:on|for|₹|rs\.?|inr|\$|\d{2,}|\n|$))/i,
-  );
-  if (inlineRoute?.[1] && inlineRoute?.[2]) {
-    return {
-      from: inlineRoute[1].replace(/[_-]+/g, " ").trim().slice(0, 60),
-      to: inlineRoute[2].replace(/[_-]+/g, " ").trim().slice(0, 60),
-    };
-  }
-
-  return { from: "", to: "" };
-}
-
-function cleanMerchantDescription(rawText: string, fileName: string): string {
-  const baseFile = fileName
-    .replace(/\.[^.]+$/, "")
-    .replace(/[_\-]+/g, " ")
-    .replace(/\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b/g, "")
-    .replace(/\s+/g, " ")
+function decodePdfLiteralChunk(raw: string): string {
+  return raw
+    .replace(/\\([()\\])/g, "$1")
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, " ")
+    .replace(/\\t/g, " ")
     .trim();
-
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(
-      (l) =>
-        l.length >= 3 &&
-        !/^(tax invoice|invoice|receipt|bill|gstin|date|time|total|sub\s*total|amount|order\s*id|#|\d+$)/i.test(
-          l,
-        ),
-    );
-
-  const merchantLine = lines.find((l) => /[a-zA-Z]{2,}/.test(l));
-  if (merchantLine) {
-    return merchantLine.slice(0, 90);
-  }
-  return (baseFile || "Receipt Expense").slice(0, 90);
 }
 
-/** Extracts text inside PDF literal parentheses `(hello)` or FlateDecode streams cleanly in JS. */
-async function extractTextFromPdfBytes(buffer: ArrayBuffer): Promise<string> {
+function decodePdfHexString(hex: string): string {
+  const clean = hex.replace(/[^0-9a-fA-F]/g, "");
+  if (clean.length < 4) return "";
+  // Detect UTF-16BE sequences like 004700720061006E0064 or FEFF...
+  if (clean.startsWith("FEFF") || clean.startsWith("feff") || (clean.length % 4 === 0 && clean.startsWith("00"))) {
+    const start = clean.toUpperCase().startsWith("FEFF") ? 4 : 0;
+    let out = "";
+    for (let i = start; i + 3 < clean.length; i += 4) {
+      const code = parseInt(clean.slice(i, i + 4), 16);
+      if (code >= 32 && code <= 0x20b9) {
+        out += String.fromCharCode(code);
+      }
+    }
+    if (out.trim()) return out.trim();
+  }
+  let ascii = "";
+  for (let i = 0; i + 1 < clean.length; i += 2) {
+    const code = parseInt(clean.slice(i, i + 2), 16);
+    if (code >= 32 && code <= 126) ascii += String.fromCharCode(code);
+  }
+  return ascii.trim();
+}
+
+function collectPdfTextOperators(chunk: string, collected: string[]): void {
+  // 1. Single literals: (Total ₹450) Tj / ' / "
+  const singleRegex = /\(([^()\\]{1,180}(?:\\.[^()\\]*)*)\)\s*(?:Tj|'|")/g;
+  for (const m of chunk.matchAll(singleRegex)) {
+    const text = decodePdfLiteralChunk(m[1] ?? "");
+    if (/[a-zA-Z0-9₹$]/.test(text)) {
+      collected.push(text);
+    }
+  }
+
+  // 2. TJ positioning arrays: [ (Grand) -120 (Total) -240 (1,248.00) ] TJ
+  const arrayRegex = /\[([^\]]{2,900})\]\s*TJ/g;
+  for (const m of chunk.matchAll(arrayRegex)) {
+    const inner = m[1] ?? "";
+    const parts: string[] = [];
+    const partRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)|<([0-9a-fA-F]{4,})>/g;
+    for (const p of inner.matchAll(partRegex)) {
+      if (p[1] !== undefined) {
+        parts.push(decodePdfLiteralChunk(p[1]));
+      } else if (p[2] !== undefined) {
+        parts.push(decodePdfHexString(p[2]));
+      }
+    }
+    const joined = parts.join(" ").replace(/\s+/g, " ").trim();
+    if (joined && /[a-zA-Z0-9₹$]/.test(joined)) {
+      collected.push(joined);
+    }
+  }
+
+  // 3. Hex strings: <0054006F...> Tj
+  const hexTjRegex = /<([0-9a-fA-F]{6,})>\s*Tj/g;
+  for (const m of chunk.matchAll(hexTjRegex)) {
+    const decoded = decodePdfHexString(m[1] ?? "");
+    if (decoded && /[a-zA-Z0-9₹$]/.test(decoded)) {
+      collected.push(decoded);
+    }
+  }
+}
+
+async function extractTextFromPdfBytesFallback(buffer: ArrayBuffer): Promise<string> {
   const bytes = new Uint8Array(buffer);
   const latin1 = new TextDecoder("latin1").decode(bytes);
   const collected: string[] = [];
 
-  const collectPdfLiterals = (chunk: string) => {
-    const matches = chunk.match(/\(([^()\\]{2,120}(?:\\.[^()\\]*)*)\)\s*(?:Tj|TJ|')/g);
-    if (!matches) return;
-    for (const m of matches) {
-      const inner = m
-        .replace(/^\(/, "")
-        .replace(/\)\s*(?:Tj|TJ|')$/, "")
-        .replace(/\\([()\\])/g, "$1")
-        .replace(/\\n/g, " ")
-        .trim();
-      if (/[a-zA-Z0-9₹$]/.test(inner)) {
-        collected.push(inner);
-      }
-    }
-  };
+  collectPdfTextOperators(latin1, collected);
 
-  collectPdfLiterals(latin1);
-
-  // Attempt stream inflation for FlateDecode PDF streams when DecompressionStream exists
   if (collected.length < 3 && typeof DecompressionStream !== "undefined") {
     let searchIdx = 0;
     let streamsChecked = 0;
-    while (streamsChecked < 16) {
+    while (streamsChecked < 20) {
       const streamStart = latin1.indexOf("stream", searchIdx);
       if (streamStart === -1) break;
-      const afterToken = latin1[streamStart + 6] === "\r" && latin1[streamStart + 7] === "\n"
-        ? streamStart + 8
-        : latin1[streamStart + 6] === "\n"
-          ? streamStart + 7
-          : streamStart + 6;
+      const afterToken =
+        latin1[streamStart + 6] === "\r" && latin1[streamStart + 7] === "\n"
+          ? streamStart + 8
+          : latin1[streamStart + 6] === "\n"
+            ? streamStart + 7
+            : streamStart + 6;
       const streamEnd = latin1.indexOf("endstream", afterToken);
       if (streamEnd === -1) break;
       searchIdx = streamEnd + 9;
       streamsChecked++;
 
       const slice = bytes.slice(afterToken, streamEnd);
-      if (slice.length < 8 || slice.length > 512_000) continue;
-      try {
-        const ds = new DecompressionStream("deflate");
-        const inflated = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
-        const decoded = new TextDecoder("latin1").decode(new Uint8Array(inflated));
-        collectPdfLiterals(decoded);
-      } catch {
-        // Non-deflate or image stream; skip cleanly
+      if (slice.length < 8 || slice.length > 768_000) continue;
+      for (const fmt of ["deflate", "deflate-raw"] as const) {
+        try {
+          const ds = new DecompressionStream(fmt);
+          const inflated = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
+          const decoded = new TextDecoder("latin1").decode(new Uint8Array(inflated));
+          collectPdfTextOperators(decoded, collected);
+          break;
+        } catch {
+          // Try alternate stream format or skip non-text stream
+        }
       }
     }
   }
@@ -506,7 +201,159 @@ async function extractTextFromPdfBytes(buffer: ArrayBuffer): Promise<string> {
   return collected.join("\n");
 }
 
-async function detectImageTextWithBrowserOcr(file: File): Promise<string> {
+// ----------------------------------------------------------------------------
+// Browser Canvas Preprocessing + Tesseract.js OCR + Pdf.js Spatial Extractor
+// ----------------------------------------------------------------------------
+
+type TesseractWorkerInstance = {
+  recognize: (image: HTMLCanvasElement | Blob | File) => Promise<{ data?: { text?: string } }>;
+  setParameters: (params: Record<string, string>) => Promise<unknown>;
+};
+
+let cachedOcrWorkerPromise: Promise<TesseractWorkerInstance> | null = null;
+let pdfWorkerConfigured = false;
+
+async function getCachedOcrWorker(): Promise<TesseractWorkerInstance | null> {
+  if (typeof window === "undefined") return null;
+  if (!cachedOcrWorkerPromise) {
+    cachedOcrWorkerPromise = (async () => {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("eng", 1, {});
+      await worker.setParameters({
+        preserve_interword_spaces: "1",
+      });
+      return worker as unknown as TesseractWorkerInstance;
+    })().catch((err) => {
+      cachedOcrWorkerPromise = null;
+      throw err;
+    });
+  }
+  return cachedOcrWorkerPromise;
+}
+
+/**
+ * Prepares an image/receipt frame for high-accuracy OCR:
+ * - Upscales small screenshots (< 1400px) so ₹ symbols & decimals resolve cleanly
+ * - Detects dark-mode UI receipts and inverts them to dark ink on light background
+ * - Applies grayscale + adaptive contrast boost
+ */
+function preprocessReceiptCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
+  const ctx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx || sourceCanvas.width === 0 || sourceCanvas.height === 0) {
+    return sourceCanvas;
+  }
+
+  try {
+    const imgData = ctx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+    const data = imgData.data;
+    const totalPixels = data.length / 4;
+    const stride = Math.max(1, Math.floor(totalPixels / 2500));
+
+    let lumSum = 0;
+    let sampled = 0;
+    for (let p = 0; p < totalPixels; p += stride) {
+      const idx = p * 4;
+      const lum = 0.299 * data[idx]! + 0.587 * data[idx + 1]! + 0.114 * data[idx + 2]!;
+      lumSum += lum;
+      sampled++;
+    }
+    const avgLum = sampled > 0 ? lumSum / sampled : 200;
+    const invertDarkMode = avgLum < 118;
+    const contrast = 1.45;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let gray = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;
+      if (invertDarkMode) {
+        gray = 255 - gray;
+      }
+      gray = Math.max(0, Math.min(255, (gray - 128) * contrast + 128));
+      data[i] = gray;
+      data[i + 1] = gray;
+      data[i + 2] = gray;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  } catch {
+    // Tainted/unsupported canvas pixel manipulation; proceed with raw canvas
+  }
+
+  return sourceCanvas;
+}
+
+async function imageFileToCanvas(file: File): Promise<HTMLCanvasElement | null> {
+  if (typeof window === "undefined" || typeof document === "undefined") return null;
+
+  // Bail out immediately when Canvas 2D context is unavailable (e.g. JSDOM tests)
+  const probe = document.createElement("canvas");
+  try {
+    if (!probe.getContext("2d", { willReadFrequently: true })) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  let width = 0;
+  let height = 0;
+  let drawSource: CanvasImageSource | null = null;
+  let cleanup: (() => void) | null = null;
+
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(file);
+      width = bitmap.width;
+      height = bitmap.height;
+      drawSource = bitmap;
+      cleanup = () => bitmap.close?.();
+    } catch {
+      drawSource = null;
+    }
+  }
+
+  if (!drawSource && typeof Image !== "undefined" && typeof URL?.createObjectURL === "function") {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        const timer = window.setTimeout(() => reject(new Error("Image decode timeout")), 2500);
+        el.onload = () => {
+          window.clearTimeout(timer);
+          resolve(el);
+        };
+        el.onerror = () => {
+          window.clearTimeout(timer);
+          reject(new Error("Image decode failed"));
+        };
+        el.src = url;
+      });
+      width = img.naturalWidth || img.width;
+      height = img.naturalHeight || img.height;
+      drawSource = img;
+      cleanup = () => URL.revokeObjectURL(url);
+    } catch {
+      URL.revokeObjectURL(url);
+      drawSource = null;
+    }
+  }
+
+  if (!drawSource || width === 0 || height === 0) return null;
+
+  try {
+    const scale = width < 1400 ? Math.min(2.4, 1400 / width) : width > 2200 ? 2200 / width : 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(drawSource, 0, 0, canvas.width, canvas.height);
+    return preprocessReceiptCanvas(canvas);
+  } finally {
+    cleanup?.();
+  }
+}
+
+async function detectImageTextWithNativeDetector(file: File): Promise<string> {
   if (
     typeof window === "undefined" ||
     typeof createImageBitmap !== "function" ||
@@ -515,7 +362,11 @@ async function detectImageTextWithBrowserOcr(file: File): Promise<string> {
     return "";
   }
   try {
-    const Detector = (window as unknown as { TextDetector: new () => { detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>> } }).TextDetector;
+    const Detector = (
+      window as unknown as {
+        TextDetector: new () => { detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>> };
+      }
+    ).TextDetector;
     const bitmap = await createImageBitmap(file);
     try {
       const blocks = await new Detector().detect(bitmap);
@@ -525,6 +376,116 @@ async function detectImageTextWithBrowserOcr(file: File): Promise<string> {
         .join("\n");
     } finally {
       bitmap.close?.();
+    }
+  } catch {
+    return "";
+  }
+}
+
+async function detectImageTextWithOcr(file: File): Promise<string> {
+  if (typeof window === "undefined") return "";
+
+  const canvas = await imageFileToCanvas(file);
+  if (canvas) {
+    try {
+      const worker = await getCachedOcrWorker();
+      if (worker) {
+        const res = await Promise.race([
+          worker.recognize(canvas),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 15_000)),
+        ]);
+        const text = res?.data?.text?.trim() ?? "";
+        if (text) return text;
+      }
+    } catch {
+      // Fall back to Chromium TextDetector if worker fetch fails offline
+    }
+  }
+
+  return detectImageTextWithNativeDetector(file);
+}
+
+/**
+ * Reconstructs spatial rows (top-to-bottom Y, left-to-right X) from PDF.js text items
+ * so two-column Indian GST bills keep labels aligned with their totals.
+ */
+async function extractTextWithPdfJs(buffer: ArrayBuffer): Promise<string> {
+  if (typeof window === "undefined" || typeof DOMMatrix === "undefined") {
+    return "";
+  }
+
+  try {
+    const pdfjsLib = await import("pdfjs-dist");
+    if (!pdfWorkerConfigured) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+        "pdfjs-dist/build/pdf.worker.min.mjs",
+        import.meta.url,
+      ).toString();
+      pdfWorkerConfigured = true;
+    }
+
+    const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+    const pdfDoc = await loadingTask.promise;
+    const pageTexts: string[] = [];
+
+    try {
+      const maxPages = Math.min(pdfDoc.numPages, 4);
+      for (let pageNo = 1; pageNo <= maxPages; pageNo++) {
+        const page = await pdfDoc.getPage(pageNo);
+        const textContent = await page.getTextContent();
+
+        const rows: Array<{ y: number; items: Array<{ x: number; str: string }> }> = [];
+        for (const rawItem of textContent.items) {
+          if (!("str" in rawItem) || !("transform" in rawItem)) continue;
+          const str = rawItem.str.trim();
+          if (!str) continue;
+          const x = Number(rawItem.transform[4] ?? 0);
+          const y = Number(rawItem.transform[5] ?? 0);
+          const existingRow = rows.find((r) => Math.abs(r.y - y) <= 3.5);
+          if (existingRow) {
+            existingRow.items.push({ x, str });
+          } else {
+            rows.push({ y, items: [{ x, str }] });
+          }
+        }
+
+        rows.sort((a, b) => b.y - a.y);
+        for (const row of rows) {
+          row.items.sort((a, b) => a.x - b.x);
+          pageTexts.push(row.items.map((i) => i.str).join(" "));
+        }
+      }
+
+      const joined = pageTexts.join("\n").trim();
+      if (joined.length >= 25) {
+        return joined;
+      }
+
+      // Scanned image-only PDF fallback: render page 1 (and page 2) and run Tesseract OCR
+      const ocrPages: string[] = [];
+      const maxOcrPages = Math.min(pdfDoc.numPages, 2);
+      const worker = await getCachedOcrWorker();
+      if (worker && typeof document !== "undefined") {
+        for (let pageNo = 1; pageNo <= maxOcrPages; pageNo++) {
+          const page = await pdfDoc.getPage(pageNo);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          if (!ctx) continue;
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          const prepped = preprocessReceiptCanvas(canvas);
+          const res = await worker.recognize(prepped);
+          if (res.data?.text?.trim()) {
+            ocrPages.push(res.data.text.trim());
+          }
+        }
+      }
+      return ocrPages.join("\n").trim() || joined;
+    } finally {
+      await pdfDoc.cleanup();
+      await loadingTask.destroy();
     }
   } catch {
     return "";
@@ -576,7 +537,11 @@ export async function extractTextFromReceiptFile(file: File): Promise<{
     const raw = await readFileAsText(file);
     const cleaned =
       lowerName.endsWith(".html") || lowerName.endsWith(".htm")
-        ? raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
+        ? raw
+            .replace(/<\/(?:tr|p|div|li|h\d)>/gi, "\n")
+            .replace(/<[^>]+>/g, " ")
+            .replace(/[ \t]+/g, " ")
+            .trim()
         : raw;
     return { text: cleaned, source: "text" };
   }
@@ -584,24 +549,29 @@ export async function extractTextFromReceiptFile(file: File): Promise<{
   if (mime === "application/pdf" || lowerName.endsWith(".pdf")) {
     try {
       const buf = await readFileAsArrayBuffer(file);
-      const pdfText = await extractTextFromPdfBytes(buf);
-      if (pdfText.trim()) {
-        return { text: pdfText, source: "pdf" };
+      const spatialText = await extractTextWithPdfJs(buf);
+      if (spatialText.trim()) {
+        return { text: spatialText, source: "pdf" };
+      }
+      const fallbackPdfText = await extractTextFromPdfBytesFallback(buf);
+      if (fallbackPdfText.trim()) {
+        return { text: fallbackPdfText, source: "pdf" };
       }
     } catch {
-      // Fallback to filename cues
+      // Fallback safely without fabricating numbers from filenames
     }
-    return { text: file.name, source: "filename" };
+    return { text: "", source: "filename" };
   }
 
   if (mime.startsWith("image/") || /\.(png|jpe?g|webp|bmp|gif|heic|avif)$/i.test(lowerName)) {
-    const ocrText = await detectImageTextWithBrowserOcr(file);
+    const ocrText = await detectImageTextWithOcr(file);
     if (ocrText.trim()) {
       return { text: ocrText, source: "ocr" };
     }
+    return { text: "", source: "filename" };
   }
 
-  return { text: file.name, source: "filename" };
+  return { text: "", source: "filename" };
 }
 
 export function parseReceiptTextToDrafts(
@@ -614,7 +584,7 @@ export function parseReceiptTextToDrafts(
 ): ParsedReceiptDraft[] {
   const lowerName = fileName.toLowerCase();
 
-  // 1. If CSV / spreadsheet export, parse multi-row ledger lines via CSV engine
+  // 1. Multi-row CSV ledger exports
   if (source === "csv" || lowerName.endsWith(".csv")) {
     const csvResult = importExpensesFromCsv(rawText, categoryNames, []);
     if (csvResult.imported.length > 0) {
@@ -624,8 +594,8 @@ export function parseReceiptTextToDrafts(
         fileName,
         date: item.date,
         category: item.category,
-        description: item.description || cleanMerchantDescription("", fileName),
-        paymentMethod: detectPaymentMethod(String(item.paymentMethod || "")),
+        description: item.description || "CSV Expense",
+        paymentMethod: detectIndianPaymentMethod(String(item.paymentMethod || "")),
         amount: item.amount,
         from: item.from,
         to: item.to,
@@ -637,15 +607,10 @@ export function parseReceiptTextToDrafts(
     }
   }
 
-  // 2. Single receipt extraction (combining body text + filename hints)
-  const combinedSignal = `${rawText}\n${fileName.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")}`;
-  const date = extractDateFromText(combinedSignal, fallbackIso);
-  const category = classifyReceiptCategory(combinedSignal, categoryNames);
-  const paymentMethod = detectPaymentMethod(combinedSignal);
-  const amount = extractAmountFromText(combinedSignal) ?? 0;
-  const description = cleanMerchantDescription(rawText, fileName);
-  const route =
-    category.toLowerCase() === "travel" ? extractTravelRoute(combinedSignal) : { from: "", to: "" };
+  // 2. Micro-Level Indian Receipt & UPI Intelligence Engine
+  const inference = inferIndianReceipt(rawText, fileName, categoryNames);
+  const date = extractDateFromText(rawText, fallbackIso);
+  const amount = inference.amount ?? 0;
 
   return [
     {
@@ -653,16 +618,17 @@ export function parseReceiptTextToDrafts(
       file,
       fileName,
       date,
-      category,
-      description,
-      paymentMethod,
+      category: inference.category,
+      description: inference.merchant,
+      paymentMethod: inference.paymentMethod,
       amount,
-      from: route.from,
-      to: route.to,
+      from: inference.route.from,
+      to: inference.route.to,
       claim: "No",
       claimStatus: "",
-      confidence: amount !== 0 ? "high" : "needs-amount",
+      confidence: amount !== 0 ? inference.confidence : "needs-amount",
       extractionSource: source,
+      matchedLabel: inference.matchedLabel,
     },
   ];
 }

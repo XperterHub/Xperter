@@ -184,4 +184,148 @@ BT (Apollo Pharmacy Receipt) Tj (Date: 2026-12-01) Tj (Paid by Debit Card) Tj (T
     await expect(syncExpensesLedgerToTrackDrive([])).rejects.toThrow(/expired|authorization/i);
     expect(getDriveAccessToken()).toBeNull();
   });
+
+  it("accurately extracts amounts from Indian UPI slips, POS bills, GST invoices, PDF TJ arrays & noisy OCR", async () => {
+    // 1. Google Pay (GPay) dark/light slip with 12-digit UTR & masked account trap
+    const gpaySlip = `
+      Google Pay
+      Paid to Swiggy
+      swiggy@okaxis
+      ₹485
+      Completed
+      3 Dec 2026, 8:42 PM
+      UPI transaction ID: 433819204812
+      Debited from HDFC A/c XX4821
+    `;
+    const gpayDraft = parseReceiptTextToDrafts(
+      gpaySlip,
+      "WhatsApp Image 2026-12-03 at 20.43.11.jpeg",
+      "2026-12-04",
+      CATEGORY_NAMES,
+      "ocr",
+    )[0]!;
+    expect(gpayDraft.amount).toBe(485);
+    expect(gpayDraft.category).toBe("Food & Dining");
+    expect(gpayDraft.paymentMethod).toBe("UPI");
+    expect(gpayDraft.description).toBe("Swiggy");
+    expect(gpayDraft.confidence).toBe("high");
+
+    // 2. D-Mart thermal slip with MRP, Item rows, Total Qty, CGST/SGST, Round Off, Cash Tendered, Balance Returned & You Saved traps
+    const dmartSlip = `
+      D-MART (Avenue Supermarts Ltd)
+      GSTIN: 27AABCA1234F1Z5
+      Bill No: DM-89210  Date: 03/12/2026
+      1 AMUL TAAZA MILK 1L   1  MRP 54.00   52.00
+      2 FORTUNE OIL 1L       2  MRP 165.00 280.00
+      Total Items: 2   Total Qty: 3
+      Sub Total                      332.00
+      CGST @2.5%                       8.30
+      SGST @2.5%                       8.30
+      Round Off                        0.40
+      Net Amount Payable            ₹349.00
+      Cash Tendered                 ₹500.00
+      Balance Returned              ₹151.00
+      *** YOU SAVED ₹48.00 TODAY ***
+    `;
+    const dmartDraft = parseReceiptTextToDrafts(
+      dmartSlip,
+      "dmart_bill.txt",
+      "2026-12-04",
+      CATEGORY_NAMES,
+      "ocr",
+    )[0]!;
+    expect(dmartDraft.amount).toBe(349);
+    expect(dmartDraft.category).toBe("Groceries");
+    expect(dmartDraft.paymentMethod).toBe("Cash");
+
+    // 3. Zomato order with split multi-line Grand Total, packaging, platform fee, coupon discount & GST traps
+    const zomatoOrder = `
+      Zomato Order Summary
+      Meghana Foods, Koramangala
+      Item Total                 ₹440.00
+      Packaging Charges           ₹25.00
+      Platform Fee                 ₹6.00
+      Coupon Discount            -₹75.00
+      CGST @2.5%                   ₹8.25
+      SGST @2.5%                   ₹8.25
+      Grand Total (Incl. all taxes)
+      ₹ 412.50
+      Paid via PhonePe UPI
+    `;
+    const zomatoDraft = parseReceiptTextToDrafts(
+      zomatoOrder,
+      "zomato_order.txt",
+      "2026-12-04",
+      CATEGORY_NAMES,
+      "text",
+    )[0]!;
+    expect(zomatoDraft.amount).toBe(412.5);
+    expect(zomatoDraft.category).toBe("Food & Dining");
+    expect(zomatoDraft.paymentMethod).toBe("UPI");
+
+    // 4. Amazon.in Lakh format (1,25,450.00) + Pin Code + Savings trap
+    const amazonInvoice = `
+      Amazon.in Tax Invoice
+      Sold By: Appario Retail Pvt Ltd, Bengaluru 560001
+      Invoice No: BLR4-99812
+      MacBook Air M3   MRP ₹1,39,900.00
+      Total Amount Payable: ₹1,25,450.00
+      Paid using HDFC Credit Card Ending 9012
+      You Saved ₹14,450.00
+    `;
+    const amazonDraft = parseReceiptTextToDrafts(
+      amazonInvoice,
+      "amazon_invoice.txt",
+      "2026-12-04",
+      CATEGORY_NAMES,
+      "pdf",
+    )[0]!;
+    expect(amazonDraft.amount).toBe(125450);
+    expect(amazonDraft.category).toBe("Shopping");
+    expect(amazonDraft.paymentMethod).toBe("Credit Card");
+
+    // 5. BESCOM Utility bill with Consumer No, Due Date & Bill Amount + PhonePe UPI Cashback trap
+    const bescomSlip = `
+      BESCOM Electricity Bill Payment
+      Consumer No: 9812340112
+      Total Payable: ₹1,840/-
+      Cashback Earned: ₹20
+      Paid via Paytm UPI
+    `;
+    const bescomDraft = parseReceiptTextToDrafts(
+      bescomSlip,
+      "bescom.txt",
+      "2026-12-04",
+      CATEGORY_NAMES,
+      "ocr",
+    )[0]!;
+    expect(bescomDraft.amount).toBe(1840);
+    expect(bescomDraft.category).toBe("Utilities & Bills");
+    expect(bescomDraft.paymentMethod).toBe("UPI");
+
+    // 6. Noisy OCR decimal & currency recovery + PDF TJ array operator
+    const noisyOcr = `
+      Third Wave Coffee
+      Subtotal 380.00
+      Grand Total: ? 450 . 50
+    `;
+    expect(extractAmountFromText(noisyOcr)).toBe(450.5);
+
+    const pdfWithTjArray = `%PDF-1.4
+1 0 obj << /Type /Page >> endobj
+BT [(Zomato) -120 (Dining)] TJ [(Grand) -80 (Total:) -100 (Rs. 1,248.00)] TJ ET
+%%EOF`;
+    const pdfTjFile = new File([pdfWithTjArray], "zomato_tj.pdf", { type: "application/pdf" });
+    const [tjDraft] = await parseReceiptFiles([pdfTjFile], "2026-12-04", CATEGORY_NAMES);
+    expect(tjDraft?.amount).toBe(1248);
+    expect(tjDraft?.extractionSource).toBe("pdf");
+
+    // 7. WhatsApp / Screenshot camera timestamp filenames with no OCR text MUST NOT invent fake amounts
+    const emptyPhotoFile = new File([new Uint8Array([1, 2, 3])], "WhatsApp Image 2026-12-04 at 22.15.30.jpeg", {
+      type: "image/jpeg",
+    });
+    const [photoDraft] = await parseReceiptFiles([emptyPhotoFile], "2026-12-04", CATEGORY_NAMES);
+    expect(photoDraft?.amount).toBe(0);
+    expect(photoDraft?.confidence).toBe("needs-amount");
+  });
 });

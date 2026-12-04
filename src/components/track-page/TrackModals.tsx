@@ -1056,13 +1056,20 @@ export function ExpenseModal({
                                 {draft.fileName}
                               </span>
                               <span
+                                title={draft.matchedLabel ? `Matched: ${draft.matchedLabel}` : undefined}
                                 className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                  draft.amount !== 0
+                                  draft.confidence === "high"
                                     ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                    : "bg-amber-500/20 text-amber-800 dark:text-amber-300"
+                                    : draft.confidence === "medium"
+                                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                                      : "bg-amber-500/20 text-amber-800 dark:text-amber-300"
                                 }`}
                               >
-                                {draft.amount !== 0 ? "Sorted" : "Enter amount"}
+                                {draft.confidence === "high"
+                                  ? "Sorted"
+                                  : draft.confidence === "medium"
+                                    ? "Verify"
+                                    : "Enter amount"}
                               </span>
                             </div>
 
