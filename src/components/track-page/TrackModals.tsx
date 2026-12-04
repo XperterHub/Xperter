@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Calendar, PiggyBank, Plus, Receipt, RotateCcw, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  Calendar,
+  MapPin,
+  PiggyBank,
+  Plus,
+  Receipt,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
+import { animateLiquidCollapse, animateLiquidExpand } from "./track-motion";
 import {
   Dialog,
   DialogContent,
@@ -58,7 +68,6 @@ export interface ExpenseModalProps {
   defaultDate: string;
   categories: TrackCategoryConfig[];
   paymentMethods: TrackPaymentMethod[];
-  savedPlaces: string[];
   currencySymbol: string;
   onSave: (expense: Omit<TrackExpense, "id" | "createdAt">, existingId?: string) => void;
 }
@@ -77,11 +86,12 @@ export function ExpenseModal({
   defaultDate,
   categories,
   paymentMethods,
-  savedPlaces,
   currencySymbol,
   onSave,
 }: ExpenseModalProps) {
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const travelFieldsRef = useRef<HTMLDivElement>(null);
+  const shouldAnimateTravelRef = useRef(false);
 
   const [date, setDate] = useState(defaultDate);
   const [category, setCategory] = useState(categories[0]?.name ?? "Food & Dining");
@@ -90,35 +100,83 @@ export function ExpenseModal({
   const [amountStr, setAmountStr] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [renderTravelFields, setRenderTravelFields] = useState(false);
   const [claim, setClaim] = useState<ClaimFlag>("No");
   const [claimStatus, setClaimStatus] = useState<ClaimStatus>("");
   const [errors, setErrors] = useState<ExpenseFormErrors>({});
 
+  const isTravelCategory = category.trim().toLowerCase() === "travel";
+
   useEffect(() => {
     if (!open) return;
+    shouldAnimateTravelRef.current = false;
     if (initialExpense) {
+      const nextCat = initialExpense.category || (categories[0]?.name ?? "Other");
       setDate(initialExpense.date);
-      setCategory(initialExpense.category || (categories[0]?.name ?? "Other"));
+      setCategory(nextCat);
       setDescription(initialExpense.description);
       setPaymentMethod(initialExpense.paymentMethod || "UPI");
       setAmountStr(String(initialExpense.amount));
       setFrom(initialExpense.from);
       setTo(initialExpense.to);
+      setRenderTravelFields(nextCat.trim().toLowerCase() === "travel");
       setClaim(initialExpense.claim);
       setClaimStatus(initialExpense.claim === "Yes" ? initialExpense.claimStatus : "");
     } else {
+      const nextCat = categories[0]?.name ?? "Food & Dining";
       setDate(defaultDate);
-      setCategory(categories[0]?.name ?? "Food & Dining");
+      setCategory(nextCat);
       setDescription("");
       setPaymentMethod(paymentMethods.includes("UPI") ? "UPI" : (paymentMethods[0] ?? "Cash"));
       setAmountStr("");
       setFrom("");
       setTo("");
+      setRenderTravelFields(nextCat.trim().toLowerCase() === "travel");
       setClaim("No");
       setClaimStatus("");
     }
     setErrors({});
   }, [open, initialExpense, defaultDate, categories, paymentMethods]);
+
+  useEffect(() => {
+    if (!renderTravelFields || !isTravelCategory || !shouldAnimateTravelRef.current) {
+      return;
+    }
+    shouldAnimateTravelRef.current = false;
+    return animateLiquidExpand(travelFieldsRef.current, {
+      itemSelector: ".travel-route-field",
+      duration: 0.4,
+      stagger: 0.06,
+    });
+  }, [renderTravelFields, isTravelCategory]);
+
+  const handleCategoryChange = (nextCategory: string) => {
+    setCategory(nextCategory);
+    if (errors.category) {
+      setErrors((prev) => ({ ...prev, category: undefined }));
+    }
+    const nextIsTravel = nextCategory.trim().toLowerCase() === "travel";
+    if (nextIsTravel) {
+      shouldAnimateTravelRef.current = true;
+      if (renderTravelFields) {
+        shouldAnimateTravelRef.current = false;
+        animateLiquidExpand(travelFieldsRef.current, {
+          itemSelector: ".travel-route-field",
+          duration: 0.36,
+          stagger: 0.05,
+        });
+      } else {
+        setRenderTravelFields(true);
+      }
+    } else if (renderTravelFields) {
+      shouldAnimateTravelRef.current = false;
+      animateLiquidCollapse(
+        travelFieldsRef.current,
+        () => setRenderTravelFields(false),
+        0.22,
+      );
+    }
+  };
 
   const validate = (): ExpenseFormErrors => {
     const next: ExpenseFormErrors = {};
@@ -157,8 +215,8 @@ export function ExpenseModal({
         description: description.trim(),
         paymentMethod: paymentMethod.trim() || "UPI",
         amount: parsedAmt,
-        from: from.trim(),
-        to: to.trim(),
+        from: isTravelCategory ? from.trim() : "",
+        to: isTravelCategory ? to.trim() : "",
         claim,
         claimStatus: claim === "Yes" ? claimStatus : "",
       },
@@ -320,7 +378,7 @@ export function ExpenseModal({
               <label htmlFor="exp-category-trigger" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Category
               </label>
-              <Select value={category} onValueChange={setCategory}>
+              <Select value={category} onValueChange={handleCategoryChange}>
                 <SelectTrigger
                   id="exp-category-trigger"
                   className="glass-input h-10 rounded-xl border-glass-edge text-xs"
@@ -383,62 +441,43 @@ export function ExpenseModal({
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="exp-from" className="mb-1 block text-xs font-medium text-muted-foreground">
-                From (Optional)
-              </label>
-              <Input
-                id="exp-from"
-                type="text"
-                placeholder="Origin or vendor"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className="glass-input h-10 rounded-xl border-glass-edge text-xs"
-              />
-            </div>
-            <div>
-              <label htmlFor="exp-to" className="mb-1 block text-xs font-medium text-muted-foreground">
-                To (Optional)
-              </label>
-              <Input
-                id="exp-to"
-                type="text"
-                placeholder="Destination"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                className="glass-input h-10 rounded-xl border-glass-edge text-xs"
-              />
-            </div>
-          </div>
-
-          {savedPlaces.length > 0 && (
-            <div className="space-y-1.5">
-              <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                Saved Places Quick-Fill
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {savedPlaces.map((place) => (
-                  <div key={place} className="inline-flex items-center overflow-hidden rounded-full border border-glass-edge bg-glass/60 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setFrom(place)}
-                      title={`Set From = ${place}`}
-                      className="cursor-pointer px-2 py-0.5 text-foreground/85 hover:bg-glass-strong hover:text-foreground"
-                    >
-                      From: {place}
-                    </button>
-                    <span aria-hidden="true" className="h-3 w-px bg-glass-edge" />
-                    <button
-                      type="button"
-                      onClick={() => setTo(place)}
-                      title={`Set To = ${place}`}
-                      className="cursor-pointer px-2 py-0.5 text-muted-foreground hover:bg-glass-strong hover:text-foreground"
-                    >
-                      To
-                    </button>
-                  </div>
-                ))}
+          {renderTravelFields && (
+            <div
+              ref={travelFieldsRef}
+              data-testid="travel-destination-fields"
+              className="rounded-2xl border border-glass-edge bg-glass/45 p-3"
+            >
+              <div className="travel-route-field mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+                <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                <span>Travel Route (From / To)</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="travel-route-field">
+                  <label htmlFor="exp-from" className="mb-1 block text-xs font-medium text-muted-foreground">
+                    From
+                  </label>
+                  <Input
+                    id="exp-from"
+                    type="text"
+                    placeholder="Starting point"
+                    value={from}
+                    onChange={(e) => setFrom(e.target.value)}
+                    className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                  />
+                </div>
+                <div className="travel-route-field">
+                  <label htmlFor="exp-to" className="mb-1 block text-xs font-medium text-muted-foreground">
+                    To
+                  </label>
+                  <Input
+                    id="exp-to"
+                    type="text"
+                    placeholder="Destination"
+                    value={to}
+                    onChange={(e) => setTo(e.target.value)}
+                    className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                  />
+                </div>
               </div>
             </div>
           )}

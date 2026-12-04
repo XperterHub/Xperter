@@ -66,6 +66,7 @@ export interface TrackProfile {
 export interface TrackSettings {
   currencySymbol: string;
   warningThreshold: number; // 0..1 (default 0.8 = 80%)
+  categoryBudgetsEnabled?: boolean;
   categories: TrackCategoryConfig[];
   paymentMethods: TrackPaymentMethod[];
   savedPlaces: string[];
@@ -138,6 +139,7 @@ export const DEFAULT_PROFILE: TrackProfile = {
 export const DEFAULT_SETTINGS: TrackSettings = {
   currencySymbol: "₹",
   warningThreshold: 0.8,
+  categoryBudgetsEnabled: false,
   categories: DEFAULT_CATEGORY_CONFIGS.map((c) => ({ ...c })),
   paymentMethods: [...DEFAULT_PAYMENT_METHODS],
   savedPlaces: [...DEFAULT_SAVED_PLACES],
@@ -1291,6 +1293,7 @@ export function loadTrackState(uid?: string | null): TrackStoreState {
         Number.isFinite(parsed.settings.warningThreshold)
           ? Math.min(1, Math.max(0.1, parsed.settings.warningThreshold))
           : DEFAULT_SETTINGS.warningThreshold,
+      categoryBudgetsEnabled: Boolean(parsed.settings?.categoryBudgetsEnabled),
       categories,
       paymentMethods:
         Array.isArray(parsed.settings?.paymentMethods) && parsed.settings.paymentMethods.length > 0

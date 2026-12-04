@@ -121,7 +121,7 @@ export function TrackView() {
 
   const handleSwitchTab = (
     tab: TrackTabKey,
-    options?: { category?: string; claimFilter?: "Yes" },
+    options?: { category?: string; claimFilter?: "Yes"; openBudgets?: boolean },
   ) => {
     triggerSettingsHaptic(true);
     playSettingsLiquidSound(true);
@@ -134,6 +134,15 @@ export function TrackView() {
       setExpenseClaimFilter(options.claimFilter);
     } else if (tab !== "expenses") {
       setExpenseClaimFilter("all");
+    }
+    if (options?.openBudgets && tab === "settings") {
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          categoryBudgetsEnabled: true,
+        },
+      }));
     }
     setActiveTab(tab);
   };
@@ -578,7 +587,6 @@ export function TrackView() {
             <TrackOverviewTab
               snapshot={snapshot}
               currencySymbol={currency}
-              warningThreshold={state.settings.warningThreshold}
               hasAnyExpensesAnywhere={state.expenses.length > 0}
               latestExpenseMonthAnchor={latestExpenseMonthAnchor}
               onJumpToAnchor={handleJumpToAnchor}
@@ -665,7 +673,6 @@ export function TrackView() {
         defaultDate={expenseDefaultDate}
         categories={state.settings.categories}
         paymentMethods={state.settings.paymentMethods}
-        savedPlaces={state.settings.savedPlaces}
         currencySymbol={currency}
         onSave={handleSaveExpense}
       />
