@@ -10,7 +10,6 @@ import {
   Info,
   Layers,
   PiggyBank,
-  Plus,
   Wallet,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
@@ -48,14 +47,10 @@ export type TrackTabKey =
 interface TrackOverviewTabProps {
   snapshot: TrackDashboardSnapshot;
   currencySymbol: string;
-  hasAnyExpensesAnywhere: boolean;
-  latestExpenseMonthAnchor: string | null;
-  onJumpToAnchor: (anchorIso: string) => void;
   onNavigateTab: (
     tab: TrackTabKey,
     options?: { category?: string; claimFilter?: "Yes"; openBudgets?: boolean },
   ) => void;
-  onOpenAddExpense: () => void;
 }
 
 function StatusBadge({ status }: { status: CategoryBudgetStatus }) {
@@ -110,11 +105,7 @@ const SHORT_CATEGORY_LABELS: Record<string, string> = {
 export function TrackOverviewTab({
   snapshot,
   currencySymbol,
-  hasAnyExpensesAnywhere,
-  latestExpenseMonthAnchor,
-  onJumpToAnchor,
   onNavigateTab,
-  onOpenAddExpense,
 }: TrackOverviewTabProps) {
   const [categoryViewMode, setCategoryViewMode] = useState<string>("active");
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -214,41 +205,6 @@ export function TrackOverviewTab({
 
   return (
     <div className="space-y-5">
-      {/* Empty Month Helper Banner */}
-      {snapshot.transactionCount === 0 && (
-        <GlassCard
-          variant="panel"
-          padding="sm"
-          className="frost-panel box-lens-open flex flex-col items-start justify-between gap-3 border border-glass-edge sm:flex-row sm:items-center"
-        >
-          <p className="text-sm font-medium text-foreground">
-            No expenses in {snapshot.monthLabel}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {hasAnyExpensesAnywhere && latestExpenseMonthAnchor && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onJumpToAnchor(latestExpenseMonthAnchor)}
-                className="glass settings-trigger-btn h-9 rounded-full border border-glass-edge px-3.5 text-xs font-medium"
-              >
-                Jump to {latestExpenseMonthAnchor.slice(0, 7)}
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              onClick={onOpenAddExpense}
-              className="btn-ink settings-trigger-btn h-9 gap-1.5 rounded-full px-4 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add Expense</span>
-            </Button>
-          </div>
-        </GlassCard>
-      )}
-
       {/* Primary KPI Grid (2 Balanced Liquid Glass Cards) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Card 1: Spent this month */}

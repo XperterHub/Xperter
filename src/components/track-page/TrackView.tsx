@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Calendar,
   CalendarDays,
@@ -46,10 +46,16 @@ import { TrackDailyTab } from "./TrackDailyTab";
 import { TrackInvestmentsTab } from "./TrackInvestmentsTab";
 import { TrackSettingsTab } from "./TrackProfileSettingsTabs";
 import {
+  getTrackDriveStatus,
+  syncExpensesLedgerToTrackDrive,
+  uploadReceiptFileToTrackDrive,
+} from "@/lib/track-receipts";
+import {
   DayDetailModal,
   ExpenseModal,
   InvestmentModal,
   TrackConfirmDialog,
+  type AutoBatchExpenseItem,
 } from "./TrackModals";
 
 const TRACK_TABS: { key: TrackTabKey; label: string; icon: typeof LayoutDashboard }[] = [
@@ -62,6 +68,8 @@ const TRACK_TABS: { key: TrackTabKey; label: string; icon: typeof LayoutDashboar
 
 export function TrackView() {
   const [state, setState] = useState<TrackStoreState>(() => createDefaultTrackState());
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const [activeTab, setActiveTab] = useState<TrackTabKey>("overview");
   const [monthPopoverOpen, setMonthPopoverOpen] = useState(false);
 
@@ -91,11 +99,10 @@ export function TrackView() {
   }, []);
 
   const updateState = useCallback((updater: (prev: TrackStoreState) => TrackStoreState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      saveTrackState(next);
-      return next;
-    });
+    const next = updater(stateRef.current);
+    stateRef.current = next;
+    saveTrackState(next);
+    setState(next);
   }, []);
 
   const todayIso = useMemo(() => getTodayIso(), []);
@@ -116,8 +123,6 @@ export function TrackView() {
     const entries = Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
     return entries.slice(0, 4);
   }, [state.expenses]);
-
-  const latestExpenseMonthAnchor = quickMonths[0]?.[1] ?? null;
 
   const handleSwitchTab = (
     tab: TrackTabKey,
@@ -179,17 +184,29 @@ export function TrackView() {
     setExpenseModalOpen(true);
   };
 
+  const syncLedgerInBackground = (expensesToSync: TrackExpense[]) => {
+    if (!getTrackDriveStatus().connected) return;
+    void syncExpensesLedgerToTrackDrive(expensesToSync).catch((err) => {
+      console.warn("Track Drive ledger sync failed:", err);
+    });
+  };
+
   const handleSaveExpense = (
     payload: Omit<TrackExpense, "id" | "createdAt">,
     existingId?: string,
   ) => {
     if (existingId) {
-      updateState((prev) => ({
-        ...prev,
-        expenses: prev.expenses.map((e) =>
+      let updatedExpenses: TrackExpense[] = [];
+      updateState((prev) => {
+        updatedExpenses = prev.expenses.map((e) =>
           e.id === existingId ? { ...e, ...payload } : e,
-        ),
-      }));
+        );
+        return {
+          ...prev,
+          expenses: updatedExpenses,
+        };
+      });
+      syncLedgerInBackground(updatedExpenses);
       toast.success("Expense updated");
     } else {
       const created: TrackExpense = {
@@ -197,13 +214,94 @@ export function TrackView() {
         id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         createdAt: Date.now(),
       };
-      updateState((prev) => ({
-        ...prev,
-        viewAnchorDate: payload.date,
-        expenses: [created, ...prev.expenses],
-      }));
+      let nextExpenses: TrackExpense[] = [];
+      updateState((prev) => {
+        nextExpenses = [created, ...prev.expenses];
+        return {
+          ...prev,
+          viewAnchorDate: payload.date,
+          expenses: nextExpenses,
+        };
+      });
+      syncLedgerInBackground(nextExpenses);
       toast.success(
         payload.amount < 0 ? "Refund recorded" : "Expense added",
+      );
+    }
+  };
+
+  const handleSaveAutoBatch = async (items: AutoBatchExpenseItem[]) => {
+    if (items.length === 0) return;
+
+    const driveConnected = getTrackDriveStatus().connected;
+    const uploadedCache = new WeakMap<File, { driveFileId: string; webViewLink?: string; fileName: string }>();
+    let uploadedReceiptsCount = 0;
+
+    if (driveConnected) {
+      for (const item of items) {
+        if (!item.file || uploadedCache.has(item.file)) continue;
+        try {
+          const res = await uploadReceiptFileToTrackDrive({
+            file: item.file,
+            dateIso: item.expense.date,
+            category: item.expense.category,
+            description: item.expense.description,
+          });
+          if (res) {
+            uploadedCache.set(item.file, res);
+            uploadedReceiptsCount++;
+          }
+        } catch (err) {
+          console.warn("Receipt upload to Google Drive failed:", err);
+        }
+      }
+    }
+
+    const baseTime = Date.now();
+    const createdItems: TrackExpense[] = items.map((item, idx) => {
+      const driveMeta = item.file ? uploadedCache.get(item.file) : undefined;
+      return {
+        ...item.expense,
+        id: `exp-${baseTime}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        createdAt: baseTime + items.length - idx,
+        ...(driveMeta
+          ? {
+              receiptFileName: driveMeta.fileName,
+              driveFileId: driveMeta.driveFileId,
+              ...(driveMeta.webViewLink ? { driveWebViewLink: driveMeta.webViewLink } : {}),
+            }
+          : {}),
+      };
+    });
+
+    const latestDate = createdItems[0]?.date || state.viewAnchorDate;
+    let nextExpenses: TrackExpense[] = [];
+    updateState((prev) => {
+      nextExpenses = [...createdItems, ...prev.expenses];
+      return {
+        ...prev,
+        viewAnchorDate: latestDate,
+        expenses: nextExpenses,
+      };
+    });
+
+    let ledgerSynced = false;
+    if (driveConnected) {
+      try {
+        const ledgerRes = await syncExpensesLedgerToTrackDrive(nextExpenses);
+        ledgerSynced = Boolean(ledgerRes);
+      } catch (err) {
+        console.warn("Ledger CSV sync to Google Drive failed:", err);
+      }
+    }
+
+    if (driveConnected && (uploadedReceiptsCount > 0 || ledgerSynced)) {
+      toast.success(
+        `Logged ${createdItems.length} expense${createdItems.length === 1 ? "" : "s"} · Uploaded to Google Drive`,
+      );
+    } else {
+      toast.success(
+        `Logged ${createdItems.length} expense${createdItems.length === 1 ? "" : "s"}`,
       );
     }
   };
@@ -215,20 +313,26 @@ export function TrackView() {
       date: snapshot.isCurrentMonth ? todayIso : exp.date,
       createdAt: Date.now(),
     };
+    const nextExpenses = [copy, ...stateRef.current.expenses];
     updateState((prev) => ({
       ...prev,
       expenses: [copy, ...prev.expenses],
     }));
+    syncLedgerInBackground(nextExpenses);
     toast.success("Entry duplicated");
   };
 
   const handleQuickClaimStatusChange = (expenseId: string, nextStatus: ClaimStatus) => {
+    const nextExpenses = stateRef.current.expenses.map((e) =>
+      e.id === expenseId ? { ...e, claimStatus: nextStatus } : e,
+    );
     updateState((prev) => ({
       ...prev,
       expenses: prev.expenses.map((e) =>
         e.id === expenseId ? { ...e, claimStatus: nextStatus } : e,
       ),
     }));
+    syncLedgerInBackground(nextExpenses);
     toast.success(`Claim status: ${nextStatus || "Not set"}`);
   };
 
@@ -236,10 +340,12 @@ export function TrackView() {
     if (!pendingDeleteExpense) return;
     const target = pendingDeleteExpense;
     setPendingDeleteExpense(null);
+    const nextExpenses = stateRef.current.expenses.filter((e) => e.id !== target.id);
     updateState((prev) => ({
       ...prev,
       expenses: prev.expenses.filter((e) => e.id !== target.id),
     }));
+    syncLedgerInBackground(nextExpenses);
     toast.success("Expense removed");
   };
 
@@ -582,11 +688,7 @@ export function TrackView() {
             <TrackOverviewTab
               snapshot={snapshot}
               currencySymbol={currency}
-              hasAnyExpensesAnywhere={state.expenses.length > 0}
-              latestExpenseMonthAnchor={latestExpenseMonthAnchor}
-              onJumpToAnchor={handleJumpToAnchor}
               onNavigateTab={handleSwitchTab}
-              onOpenAddExpense={() => openAddExpense()}
             />
           )}
 
@@ -602,7 +704,6 @@ export function TrackView() {
               onCategoryFilterChange={setExpenseCategoryFilter}
               claimFilter={expenseClaimFilter}
               onClaimFilterChange={setExpenseClaimFilter}
-              onOpenAdd={() => openAddExpense()}
               onEdit={(exp) => {
                 setEditingExpense(exp);
                 triggerSettingsHaptic(true);
@@ -670,6 +771,7 @@ export function TrackView() {
         paymentMethods={state.settings.paymentMethods}
         currencySymbol={currency}
         onSave={handleSaveExpense}
+        onSaveAutoBatch={handleSaveAutoBatch}
       />
 
       <InvestmentModal

@@ -1,9 +1,10 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
+  CloudCheck,
   Copy,
   Edit3,
-  Plus,
+  ExternalLink,
   Receipt,
   Search,
   Trash2,
@@ -48,7 +49,6 @@ interface TrackExpensesTabProps {
   onCategoryFilterChange: (value: string) => void;
   claimFilter: ClaimFilterOption;
   onClaimFilterChange: (value: ClaimFilterOption) => void;
-  onOpenAdd: () => void;
   onEdit: (expense: TrackExpense) => void;
   onDuplicate: (expense: TrackExpense) => void;
   onDeleteRequest: (expense: TrackExpense) => void;
@@ -66,7 +66,6 @@ export function TrackExpensesTab({
   onCategoryFilterChange,
   claimFilter,
   onClaimFilterChange,
-  onOpenAdd,
   onEdit,
   onDuplicate,
   onDeleteRequest,
@@ -189,38 +188,27 @@ export function TrackExpensesTab({
             </div>
           </div>
 
-          {/* Search + Add */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="glass-input flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full border border-glass-edge px-3 sm:w-64 sm:flex-initial">
-              <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <Input
-                type="text"
-                aria-label="Search expenses"
-                placeholder="Search description, place..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-7 border-none bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setSearchQuery("")}
-                  className="cursor-pointer text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            <Button
-              type="button"
-              onClick={onOpenAdd}
-              className="btn-ink settings-trigger-btn h-9 gap-1.5 rounded-full px-4 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add Entry</span>
-            </Button>
+          {/* Aligned Search Bar */}
+          <div className="glass-input flex h-9 w-full items-center gap-2 rounded-full border border-glass-edge px-3.5 lg:ml-auto lg:w-80">
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Input
+              type="text"
+              aria-label="Search expenses"
+              placeholder="Search description, place..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-7 flex-1 border-none bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="cursor-pointer text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -349,13 +337,8 @@ export function TrackExpensesTab({
             <h3 className="mt-3 text-base font-medium text-foreground">
               {hasActiveFilters ? "No matching entries" : "No expenses logged yet"}
             </h3>
-            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-              {hasActiveFilters
-                ? "Try clearing filters or switching to All months."
-                : "Log your first expense or refund. Negative amounts record refunds."}
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {hasActiveFilters && (
+            {hasActiveFilters && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button
                   type="button"
                   variant="ghost"
@@ -365,16 +348,8 @@ export function TrackExpensesTab({
                 >
                   Clear filters
                 </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                onClick={onOpenAdd}
-                className="btn-ink settings-trigger-btn h-9 rounded-full px-4 text-xs font-semibold"
-              >
-                Log Expense
-              </Button>
-            </div>
+              </div>
+            )}
           </div>
         ) : !isMobile ? (
             <div className="glass-scroll overflow-x-auto">
@@ -410,7 +385,25 @@ export function TrackExpensesTab({
                           </span>
                         </td>
                         <td className="max-w-[280px] px-3 py-3">
-                          <p className="font-medium text-foreground">{exp.description}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-medium text-foreground">{exp.description}</p>
+                            {exp.driveWebViewLink ? (
+                              <a
+                                href={exp.driveWebViewLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                              >
+                                <CloudCheck className="h-3 w-3" aria-hidden="true" />
+                                <span>Receipt</span>
+                                <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                              </a>
+                            ) : exp.receiptFileName ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+                                {exp.receiptFileName}
+                              </span>
+                            ) : null}
+                          </div>
                           {hasRoute && (
                             <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
                               <span className="truncate">{exp.from || "—"}</span>
@@ -533,7 +526,25 @@ export function TrackExpensesTab({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground">{exp.description}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-xs font-semibold text-foreground">{exp.description}</p>
+                          {exp.driveWebViewLink ? (
+                            <a
+                              href={exp.driveWebViewLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+                            >
+                              <CloudCheck className="h-3 w-3" aria-hidden="true" />
+                              <span>Receipt</span>
+                              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                            </a>
+                          ) : exp.receiptFileName ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+                              {exp.receiptFileName}
+                            </span>
+                          ) : null}
+                        </div>
                         <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                           {exp.date} · {exp.category} · {exp.paymentMethod}
                         </p>

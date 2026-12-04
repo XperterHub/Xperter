@@ -37,6 +37,9 @@ export interface TrackExpense {
   to: string;
   claim: ClaimFlag;
   claimStatus: ClaimStatus;
+  receiptFileName?: string;
+  driveFileId?: string;
+  driveWebViewLink?: string;
   createdAt: number;
 }
 
@@ -416,11 +419,32 @@ export function parseFlexibleDateToIso(raw: string): string | null {
   const trimmed = raw.trim();
   if (parseIsoDate(trimmed)) return trimmed;
 
-  const dmyText = /^(\d{1,2})[-/\s]([A-Za-z]{3,9})[-/\s](\d{4})$/.exec(trimmed);
+  const ymdSlash = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(trimmed);
+  if (ymdSlash) {
+    const candidate = toIsoDate(Number(ymdSlash[1]), Number(ymdSlash[2]), Number(ymdSlash[3]));
+    return parseIsoDate(candidate) ? candidate : null;
+  }
+
+  const dmyNum = /^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/.exec(trimmed);
+  if (dmyNum) {
+    const first = Number(dmyNum[1]);
+    const second = Number(dmyNum[2]);
+    const yearRaw = dmyNum[3] ?? "";
+    const year = yearRaw.length === 2 ? 2000 + Number(yearRaw) : Number(yearRaw);
+    // Prefer DD-MM-YYYY (global/Indian standard), falling back to MM-DD-YYYY if second > 12
+    const candidate =
+      second > 12 && first <= 12
+        ? toIsoDate(year, first, second)
+        : toIsoDate(year, second, first);
+    return parseIsoDate(candidate) ? candidate : null;
+  }
+
+  const dmyText = /^(\d{1,2})[-/\s]([A-Za-z]{3,9})[-/\s](\d{2,4})$/.exec(trimmed);
   if (dmyText) {
     const day = Number(dmyText[1]);
     const monToken = (dmyText[2] ?? "").slice(0, 3).toLowerCase();
-    const year = Number(dmyText[3]);
+    const yearRaw = dmyText[3] ?? "";
+    const year = yearRaw.length === 2 ? 2000 + Number(yearRaw) : Number(yearRaw);
     const monthIdx = [
       "jan",
       "feb",
@@ -1186,6 +1210,15 @@ function sanitizeExpense(raw: unknown, idx: number): TrackExpense | null {
     to: typeof r["to"] === "string" ? r["to"] : "",
     claim,
     claimStatus,
+    ...(typeof r["receiptFileName"] === "string" && r["receiptFileName"]
+      ? { receiptFileName: r["receiptFileName"] }
+      : {}),
+    ...(typeof r["driveFileId"] === "string" && r["driveFileId"]
+      ? { driveFileId: r["driveFileId"] }
+      : {}),
+    ...(typeof r["driveWebViewLink"] === "string" && r["driveWebViewLink"]
+      ? { driveWebViewLink: r["driveWebViewLink"] }
+      : {}),
     createdAt:
       typeof r["createdAt"] === "number" && Number.isFinite(r["createdAt"])
         ? r["createdAt"]
@@ -1416,15 +1449,42 @@ export function importExpensesFromCsv(
   let skipped = 0;
   let duplicates = 0;
 
-  const fileHasExpenseHeader = lines.some((l) => {
-    const r = parseCsvRow(l);
-    return (
-      (r[0] ?? "").trim() === "Date" &&
-      (r[1] ?? "").trim() === "Category" &&
-      (r[4] ?? "").trim() === "Amount"
-    );
-  });
+  const isHeaderRow = (cells: string[]): boolean => {
+    const normalized = cells.map((c) => c.trim().toLowerCase());
+    return normalized.includes("date") && normalized.includes("amount");
+  };
 
+  const buildHeaderColMap = (cells: string[]): Record<string, number> => {
+    const map: Record<string, number> = {};
+    cells.forEach((rawCell, idx) => {
+      const k = rawCell.trim().toLowerCase();
+      if (k === "date") map["date"] = idx;
+      else if (k === "category") map["category"] = idx;
+      else if (k === "description" || k === "merchant" || k === "item") map["description"] = idx;
+      else if (k === "payment method" || k === "method" || k === "payment")
+        map["paymentMethod"] = idx;
+      else if (k === "amount" || k === "total") map["amount"] = idx;
+      else if (k === "from") map["from"] = idx;
+      else if (k === "to") map["to"] = idx;
+      else if (k === "claim" || k === "company claim") map["claim"] = idx;
+      else if (k === "claim status") map["claimStatus"] = idx;
+    });
+    return map;
+  };
+
+  let colMap: Record<string, number> = {
+    date: 0,
+    category: 1,
+    description: 2,
+    paymentMethod: 3,
+    amount: 4,
+    from: 5,
+    to: 6,
+    claim: 7,
+    claimStatus: 8,
+  };
+
+  const fileHasExpenseHeader = lines.some((l) => isHeaderRow(parseCsvRow(l)));
   let inExpenseSection = !fileHasExpenseHeader;
   const categoryMap = new Map(knownCategories.map((c) => [c.toLowerCase(), c]));
   const seenKeys = new Set(
@@ -1438,11 +1498,8 @@ export function importExpensesFromCsv(
     const row = parseCsvRow(lines[i]!);
     const col0 = (row[0] ?? "").trim();
 
-    if (
-      col0 === "Date" &&
-      (row[1] ?? "").trim() === "Category" &&
-      (row[4] ?? "").trim() === "Amount"
-    ) {
+    if (isHeaderRow(row)) {
+      colMap = buildHeaderColMap(row);
       inExpenseSection = true;
       continue;
     }
@@ -1460,20 +1517,25 @@ export function importExpensesFromCsv(
 
     if (!inExpenseSection) continue;
 
-    const normalizedDate = parseFlexibleDateToIso(col0);
-    const cleanedAmountStr = (row[4] ?? "").trim().replace(/[₹$€£,\s]/g, "");
+    const getCol = (key: string) => {
+      const idx = colMap[key];
+      return idx !== undefined ? (row[idx] ?? "").trim() : "";
+    };
+
+    const normalizedDate = parseFlexibleDateToIso(getCol("date"));
+    const cleanedAmountStr = getCol("amount").replace(/[₹$€£,\s]/g, "");
     const rawAmount = cleanedAmountStr ? Number(cleanedAmountStr) : NaN;
     if (!normalizedDate || !Number.isFinite(rawAmount) || rawAmount === 0) {
-      if (normalizedDate || (row[2] ?? "").trim()) {
+      if (normalizedDate || getCol("description")) {
         skipped++;
       }
       continue;
     }
 
-    const rawCat = (row[1] ?? "").trim();
+    const rawCat = getCol("category");
     const matchedCat = categoryMap.get(rawCat.toLowerCase()) ?? (rawCat || "Other");
-    const description = (row[2] ?? "").trim() || matchedCat;
-    const paymentMethod = (row[3] ?? "").trim() || "UPI";
+    const description = getCol("description") || matchedCat;
+    const paymentMethod = getCol("paymentMethod") || "UPI";
     const roundedAmount = roundCurrency(rawAmount);
 
     const dedupeKey = `${normalizedDate}|${description.toLowerCase()}|${roundedAmount}|${paymentMethod.toLowerCase()}`;
@@ -1483,8 +1545,8 @@ export function importExpensesFromCsv(
     }
     seenKeys.add(dedupeKey);
 
-    const rawClaim = (row[7] ?? "").trim().toLowerCase() === "yes" ? "Yes" : "No";
-    const rawStatus = (row[8] ?? "").trim();
+    const rawClaim = getCol("claim").toLowerCase() === "yes" ? "Yes" : "No";
+    const rawStatus = getCol("claimStatus");
     const claimStatus: ClaimStatus =
       rawClaim === "Yes" &&
       (rawStatus === "Applied" || rawStatus === "Approved" || rawStatus === "Rejected")
@@ -1498,8 +1560,8 @@ export function importExpensesFromCsv(
       description,
       paymentMethod,
       amount: roundedAmount,
-      from: (row[5] ?? "").trim(),
-      to: (row[6] ?? "").trim(),
+      from: getCol("from"),
+      to: getCol("to"),
       claim: rawClaim,
       claimStatus,
       createdAt: Date.now() + i,

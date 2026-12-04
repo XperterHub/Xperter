@@ -2,14 +2,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Calendar,
+  CloudCheck,
+  FileSpreadsheet,
+  FolderUp,
+  Loader2,
   MapPin,
   PiggyBank,
   Plus,
   Receipt,
   RotateCcw,
+  Sparkles,
   Trash2,
+  Upload,
+  X,
 } from "lucide-react";
 import { animateLiquidCollapse, animateLiquidExpand } from "./track-motion";
+import {
+  connectTrackGoogleDrive,
+  getTrackDriveStatus,
+  parseReceiptFiles,
+  type ParsedReceiptDraft,
+} from "@/lib/track-receipts";
 import {
   Dialog,
   DialogContent,
@@ -59,8 +72,86 @@ import {
 } from "@/lib/track-tracker";
 
 // ----------------------------------------------------------------------------
-// Add / Edit Expense Modal
+// Shared Company Claim Toggle Card (Reused identically in Manual & Auto modes)
 // ----------------------------------------------------------------------------
+function CompanyClaimCard({
+  claim,
+  claimStatus,
+  switchAriaLabel,
+  switchTestId,
+  selectId,
+  onClaimChange,
+  onStatusChange,
+}: {
+  claim: ClaimFlag;
+  claimStatus: ClaimStatus;
+  switchAriaLabel: string;
+  switchTestId?: string;
+  selectId: string;
+  onClaimChange: (checked: boolean) => void;
+  onStatusChange: (status: ClaimStatus) => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-glass-edge bg-glass/40 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-medium text-foreground">Company Claim</p>
+        <Switch
+          data-testid={switchTestId}
+          checked={claim === "Yes"}
+          aria-label={switchAriaLabel}
+          onCheckedChange={onClaimChange}
+        />
+      </div>
+
+      {claim === "Yes" && (
+        <div className="mt-3 border-t border-glass-edge pt-2.5">
+          <label
+            htmlFor={selectId}
+            className="mb-1 block text-xs font-medium text-muted-foreground"
+          >
+            Claim Status
+          </label>
+          <Select
+            value={claimStatus || "unset"}
+            onValueChange={(val) =>
+              onStatusChange(val === "unset" ? "" : (val as ClaimStatus))
+            }
+          >
+            <SelectTrigger
+              id={selectId}
+              className="glass-input h-9 rounded-xl border-glass-edge text-xs"
+            >
+              <SelectValue placeholder="Claim status" />
+            </SelectTrigger>
+            <SelectContent className="z-[100]">
+              <SelectItem value="Applied" className="rounded-xl text-xs">
+                Applied (waiting)
+              </SelectItem>
+              <SelectItem value="Approved" className="rounded-xl text-xs">
+                Approved
+              </SelectItem>
+              <SelectItem value="Rejected" className="rounded-xl text-xs">
+                Rejected
+              </SelectItem>
+              <SelectItem value="unset" className="rounded-xl text-xs">
+                Status not set
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Add / Edit Expense Modal (Manual + Auto Single/Bulk Receipt Upload)
+// ----------------------------------------------------------------------------
+export interface AutoBatchExpenseItem {
+  expense: Omit<TrackExpense, "id" | "createdAt">;
+  file?: File;
+}
+
 export interface ExpenseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -70,6 +161,7 @@ export interface ExpenseModalProps {
   paymentMethods: TrackPaymentMethod[];
   currencySymbol: string;
   onSave: (expense: Omit<TrackExpense, "id" | "createdAt">, existingId?: string) => void;
+  onSaveAutoBatch?: (items: AutoBatchExpenseItem[]) => Promise<void> | void;
 }
 
 interface ExpenseFormErrors {
@@ -88,11 +180,19 @@ export function ExpenseModal({
   paymentMethods,
   currencySymbol,
   onSave,
+  onSaveAutoBatch,
 }: ExpenseModalProps) {
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const travelFieldsRef = useRef<HTMLDivElement>(null);
   const shouldAnimateTravelRef = useRef(false);
+  const modePanelRef = useRef<HTMLDivElement>(null);
+  const autoQueueRef = useRef<HTMLDivElement>(null);
+  const singleFileInputRef = useRef<HTMLInputElement>(null);
+  const bulkFileInputRef = useRef<HTMLInputElement>(null);
 
+  const [entryMode, setEntryMode] = useState<"manual" | "auto">("manual");
+
+  // Manual state
   const [date, setDate] = useState(defaultDate);
   const [category, setCategory] = useState(categories[0]?.name ?? "Food & Dining");
   const [description, setDescription] = useState("");
@@ -105,11 +205,33 @@ export function ExpenseModal({
   const [claimStatus, setClaimStatus] = useState<ClaimStatus>("");
   const [errors, setErrors] = useState<ExpenseFormErrors>({});
 
+  // Auto receipt & Drive state
+  const [autoDrafts, setAutoDrafts] = useState<ParsedReceiptDraft[]>([]);
+  const [autoClaim, setAutoClaim] = useState<ClaimFlag>("No");
+  const [autoClaimStatus, setAutoClaimStatus] = useState<ClaimStatus>("Applied");
+  const [autoInstantLog, setAutoInstantLog] = useState(false);
+  const [parsingReceipts, setParsingReceipts] = useState(false);
+  const [submittingAuto, setSubmittingAuto] = useState(false);
+  const [autoError, setAutoError] = useState<string | null>(null);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [driveStatus, setDriveStatus] = useState(() => getTrackDriveStatus());
+  const [connectingDrive, setConnectingDrive] = useState(false);
+
   const isTravelCategory = category.trim().toLowerCase() === "travel";
 
   useEffect(() => {
     if (!open) return;
     shouldAnimateTravelRef.current = false;
+    setEntryMode("manual");
+    setAutoDrafts([]);
+    setAutoClaim("No");
+    setAutoClaimStatus("Applied");
+    setAutoError(null);
+    setParsingReceipts(false);
+    setSubmittingAuto(false);
+    setIsDraggingFiles(false);
+    setDriveStatus(getTrackDriveStatus());
+
     if (initialExpense) {
       const nextCat = initialExpense.category || (categories[0]?.name ?? "Other");
       setDate(initialExpense.date);
@@ -149,6 +271,17 @@ export function ExpenseModal({
       stagger: 0.06,
     });
   }, [renderTravelFields, isTravelCategory]);
+
+  const handleModeSwitch = (nextMode: "manual" | "auto") => {
+    if (nextMode === entryMode) return;
+    triggerSettingsHaptic(true);
+    playSettingsLiquidSound(true);
+    setEntryMode(nextMode);
+    setDriveStatus(getTrackDriveStatus());
+    window.requestAnimationFrame(() => {
+      animateLiquidExpand(modePanelRef.current, { duration: 0.34 });
+    });
+  };
 
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
@@ -196,7 +329,7 @@ export function ExpenseModal({
     return next;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmitManual = (e: React.FormEvent) => {
     e.preventDefault();
     const validation = validate();
     if (Object.keys(validation).length > 0) {
@@ -240,6 +373,149 @@ export function ExpenseModal({
     }
   };
 
+  const handleConnectDrive = async () => {
+    setConnectingDrive(true);
+    setAutoError(null);
+    try {
+      const res = await connectTrackGoogleDrive();
+      setDriveStatus({ connected: true, email: res.email || null });
+      triggerSettingsHaptic(true);
+      playSettingsLiquidSound(true);
+    } catch (err) {
+      setAutoError(err instanceof Error ? err.message : "Could not connect Google Drive.");
+    } finally {
+      setConnectingDrive(false);
+    }
+  };
+
+  const buildBatchItems = (drafts: ParsedReceiptDraft[]): AutoBatchExpenseItem[] =>
+    drafts.map((d) => {
+      const isTravel = d.category.trim().toLowerCase() === "travel";
+      return {
+        expense: {
+          date: parseIsoDate(d.date) ? d.date : defaultDate,
+          category: d.category.trim() || "Other",
+          description: d.description.trim() || d.fileName || "Receipt Expense",
+          paymentMethod: d.paymentMethod || "UPI",
+          amount: roundCurrency(Number(d.amount) || 0),
+          from: isTravel ? d.from.trim() : "",
+          to: isTravel ? d.to.trim() : "",
+          claim: d.claim,
+          claimStatus: d.claim === "Yes" ? d.claimStatus : "",
+          ...(d.fileName ? { receiptFileName: d.fileName } : {}),
+        },
+        ...(d.file ? { file: d.file } : {}),
+      };
+    });
+
+  const submitAutoDraftsList = async (draftsToSave: ParsedReceiptDraft[]) => {
+    if (draftsToSave.length === 0) {
+      setAutoError("Upload at least one receipt file to auto-log.");
+      return;
+    }
+    const invalidItem = draftsToSave.find(
+      (d) => !parseIsoDate(d.date) || !Number.isFinite(d.amount) || d.amount === 0 || !d.description.trim(),
+    );
+    if (invalidItem) {
+      setAutoError(
+        `Check "${invalidItem.description || invalidItem.fileName}": non-zero amount, date, and description are required.`,
+      );
+      return;
+    }
+
+    setAutoError(null);
+    setSubmittingAuto(true);
+    try {
+      const batch = buildBatchItems(draftsToSave);
+      if (onSaveAutoBatch) {
+        await onSaveAutoBatch(batch);
+      } else {
+        for (const item of batch) {
+          onSave(item.expense);
+        }
+      }
+      triggerSettingsHaptic(false);
+      playSettingsLiquidSound(false);
+      onOpenChange(false);
+    } catch (err) {
+      setAutoError(err instanceof Error ? err.message : "Failed to save receipts.");
+    } finally {
+      setSubmittingAuto(false);
+    }
+  };
+
+  const handleReceiptFilesSelected = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    setAutoError(null);
+    setParsingReceipts(true);
+    try {
+      const catNames = categories.map((c) => c.name);
+      const parsed = await parseReceiptFiles(files, defaultDate, catNames);
+      const stamped = parsed.map((d) => ({
+        ...d,
+        claim: autoClaim === "Yes" ? ("Yes" as const) : d.claim,
+        claimStatus: autoClaim === "Yes" ? autoClaimStatus : d.claimStatus,
+      }));
+
+      const allConfident =
+        autoInstantLog &&
+        stamped.length > 0 &&
+        stamped.every((d) => Number.isFinite(d.amount) && d.amount !== 0 && Boolean(d.description.trim()));
+
+      if (allConfident) {
+        await submitAutoDraftsList(stamped);
+        return;
+      }
+
+      setAutoDrafts((prev) => [...prev, ...stamped]);
+      triggerSettingsHaptic(true);
+      playSettingsLiquidSound(true);
+      window.requestAnimationFrame(() => {
+        animateLiquidExpand(autoQueueRef.current, {
+          itemSelector: ".auto-draft-card",
+          duration: 0.38,
+          stagger: 0.04,
+        });
+      });
+    } catch (err) {
+      setAutoError(err instanceof Error ? err.message : "Could not parse uploaded receipt.");
+    } finally {
+      setParsingReceipts(false);
+    }
+  };
+
+  const updateAutoDraft = (draftId: string, patch: Partial<ParsedReceiptDraft>) => {
+    setAutoDrafts((prev) => prev.map((d) => (d.draftId === draftId ? { ...d, ...patch } : d)));
+    if (autoError) setAutoError(null);
+  };
+
+  const removeAutoDraft = (draftId: string) => {
+    setAutoDrafts((prev) => prev.filter((d) => d.draftId !== draftId));
+  };
+
+  const handleAutoClaimToggle = (checked: boolean) => {
+    const nextClaim: ClaimFlag = checked ? "Yes" : "No";
+    const nextStatus: ClaimStatus = checked ? (autoClaimStatus || "Applied") : "";
+    setAutoClaim(nextClaim);
+    setAutoClaimStatus(nextStatus);
+    setAutoDrafts((prev) =>
+      prev.map((d) => ({
+        ...d,
+        claim: nextClaim,
+        claimStatus: nextStatus,
+      })),
+    );
+  };
+
+  const handleAutoClaimStatusChange = (status: ClaimStatus) => {
+    setAutoClaimStatus(status);
+    setAutoDrafts((prev) =>
+      prev.map((d) => (d.claim === "Yes" ? { ...d, claimStatus: status } : d)),
+    );
+  };
+
   const isNegative = amountStr.trim().startsWith("-") || Number(amountStr) < 0;
   const errorEntries = Object.entries(errors).filter(([, msg]) => Boolean(msg));
 
@@ -278,7 +554,7 @@ export function ExpenseModal({
     >
       <DialogContent
         data-testid="track-expense-dialog"
-        className="max-h-[90dvh] w-[min(94vw,34rem)] overflow-y-auto glass-scroll p-5 sm:p-6"
+        className="max-h-[90dvh] w-[min(94vw,36rem)] overflow-y-auto glass-scroll p-5 sm:p-6"
       >
         <DialogHeader className="border-b border-glass-edge pb-3 text-left">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold tracking-tight">
@@ -286,212 +562,252 @@ export function ExpenseModal({
             <span>{initialExpense ? "Edit Expense" : "Log Expense"}</span>
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {initialExpense ? "Edit expense details" : "Log a new expense or refund"}
+            {initialExpense ? "Edit expense details" : "Log a manual or auto-parsed expense"}
           </DialogDescription>
+
+          {!initialExpense && (
+            <div
+              role="tablist"
+              aria-label="Expense entry mode"
+              className="mt-3 grid w-full grid-cols-2 rounded-full border border-glass-edge bg-glass/60 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                data-testid="expense-mode-manual"
+                aria-selected={entryMode === "manual"}
+                onClick={() => handleModeSwitch("manual")}
+                className={`liquid-press inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
+                  entryMode === "manual"
+                    ? "btn-ink shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Manual</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="expense-mode-auto"
+                aria-selected={entryMode === "auto"}
+                onClick={() => handleModeSwitch("auto")}
+                className={`liquid-press inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
+                  entryMode === "auto"
+                    ? "btn-ink shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Auto</span>
+              </button>
+            </div>
+          )}
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} noValidate className="mt-3 space-y-3.5">
-          {errorEntries.length > 0 && (
-            <div
-              ref={errorSummaryRef}
-              role="alert"
-              tabIndex={-1}
-              className="rounded-2xl border border-rose-500/40 bg-rose-500/12 p-3 text-xs text-rose-700 outline-none dark:text-rose-300"
-            >
-              <div className="flex items-center gap-2 font-semibold">
-                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Please fix {errorEntries.length} field{errorEntries.length > 1 ? "s" : ""}:</span>
-              </div>
-              <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-                {errorEntries.map(([field, msg]) => (
-                  <li key={field}>{msg}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="exp-date" className="mb-1 block text-xs font-medium text-muted-foreground">
-                Date
-              </label>
-              <Input
-                id="exp-date"
-                type="date"
-                value={date}
-                aria-invalid={Boolean(errors.date)}
-                aria-describedby={errors.date ? "exp-date-error" : undefined}
-                onChange={(e) => {
-                  setDate(e.target.value);
-                  if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
-                }}
-                className="glass-input h-10 rounded-xl border-glass-edge text-xs"
-              />
-              {errors.date && (
-                <p id="exp-date-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
-                  {errors.date}
-                </p>
+        <div ref={modePanelRef} className="mt-3">
+          {entryMode === "manual" || initialExpense ? (
+            <form onSubmit={handleSubmitManual} noValidate className="space-y-3.5">
+              {errorEntries.length > 0 && (
+                <div
+                  ref={errorSummaryRef}
+                  role="alert"
+                  tabIndex={-1}
+                  className="rounded-2xl border border-rose-500/40 bg-rose-500/12 p-3 text-xs text-rose-700 outline-none dark:text-rose-300"
+                >
+                  <div className="flex items-center gap-2 font-semibold">
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Please fix {errorEntries.length} field{errorEntries.length > 1 ? "s" : ""}:</span>
+                  </div>
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+                    {errorEntries.map(([field, msg]) => (
+                      <li key={field}>{msg}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
-            </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <label htmlFor="exp-amount" className="text-xs font-medium text-muted-foreground">
-                  Amount ({currencySymbol})
-                </label>
-                <button
-                  type="button"
-                  onClick={toggleRefundSign}
-                  className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                    isNegative
-                      ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                      : "bg-foreground/10 text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {isNegative ? "Refund (-)" : "Mark Refund"}
-                </button>
-              </div>
-              <Input
-                id="exp-amount"
-                type="text"
-                inputMode="decimal"
-                placeholder="0.00"
-                value={amountStr}
-                aria-invalid={Boolean(errors.amount)}
-                aria-describedby={errors.amount ? "exp-amount-error" : undefined}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val !== "" && val !== "-" && !/^-?\d*\.?\d*$/.test(val)) return;
-                  setAmountStr(val);
-                  if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
-                }}
-                className="glass-input h-10 rounded-xl border-glass-edge text-xs tabular-nums"
-              />
-              {errors.amount && (
-                <p id="exp-amount-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
-                  {errors.amount}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="exp-category-trigger" className="mb-1 block text-xs font-medium text-muted-foreground">
-                Category
-              </label>
-              <Select value={category} onValueChange={handleCategoryChange}>
-                <SelectTrigger
-                  id="exp-category-trigger"
-                  className="glass-input h-10 rounded-xl border-glass-edge text-xs"
-                >
-                  <SelectValue placeholder="Choose category" />
-                </SelectTrigger>
-                <SelectContent className="z-[100]">
-                  {categoryOptions.map((cat) => (
-                    <SelectItem key={cat} value={cat} className="rounded-xl text-xs">
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label htmlFor="exp-method-trigger" className="mb-1 block text-xs font-medium text-muted-foreground">
-                Payment Method
-              </label>
-              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                <SelectTrigger
-                  id="exp-method-trigger"
-                  className="glass-input h-10 rounded-xl border-glass-edge text-xs"
-                >
-                  <SelectValue placeholder="Method" />
-                </SelectTrigger>
-                <SelectContent className="z-[100]">
-                  {methodOptions.map((method) => (
-                    <SelectItem key={method} value={method} className="rounded-xl text-xs">
-                      {method}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="exp-desc" className="mb-1 block text-xs font-medium text-muted-foreground">
-              Description
-            </label>
-            <Input
-              id="exp-desc"
-              type="text"
-              placeholder="What was this for?"
-              value={description}
-              aria-invalid={Boolean(errors.description)}
-              aria-describedby={errors.description ? "exp-desc-error" : undefined}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                if (errors.description) setErrors((prev) => ({ ...prev, description: undefined }));
-              }}
-              className="glass-input h-10 rounded-xl border-glass-edge text-xs"
-            />
-            {errors.description && (
-              <p id="exp-desc-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
-                {errors.description}
-              </p>
-            )}
-          </div>
-
-          {renderTravelFields && (
-            <div
-              ref={travelFieldsRef}
-              data-testid="travel-destination-fields"
-              className="rounded-2xl border border-glass-edge bg-glass/45 p-3"
-            >
-              <div className="travel-route-field mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground">
-                <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                <span>Travel Route (From / To)</span>
-              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="travel-route-field">
-                  <label htmlFor="exp-from" className="mb-1 block text-xs font-medium text-muted-foreground">
-                    From
+                <div>
+                  <label htmlFor="exp-date" className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Date
                   </label>
                   <Input
-                    id="exp-from"
-                    type="text"
-                    placeholder="Starting point"
-                    value={from}
-                    onChange={(e) => setFrom(e.target.value)}
+                    id="exp-date"
+                    type="date"
+                    value={date}
+                    aria-invalid={Boolean(errors.date)}
+                    aria-describedby={errors.date ? "exp-date-error" : undefined}
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
+                    }}
                     className="glass-input h-10 rounded-xl border-glass-edge text-xs"
                   />
+                  {errors.date && (
+                    <p id="exp-date-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                      {errors.date}
+                    </p>
+                  )}
                 </div>
-                <div className="travel-route-field">
-                  <label htmlFor="exp-to" className="mb-1 block text-xs font-medium text-muted-foreground">
-                    To
-                  </label>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label htmlFor="exp-amount" className="text-xs font-medium text-muted-foreground">
+                      Amount ({currencySymbol})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={toggleRefundSign}
+                      className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                        isNegative
+                          ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                          : "bg-foreground/10 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {isNegative ? "Refund (-)" : "Mark Refund"}
+                    </button>
+                  </div>
                   <Input
-                    id="exp-to"
+                    id="exp-amount"
                     type="text"
-                    placeholder="Destination"
-                    value={to}
-                    onChange={(e) => setTo(e.target.value)}
-                    className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={amountStr}
+                    aria-invalid={Boolean(errors.amount)}
+                    aria-describedby={errors.amount ? "exp-amount-error" : undefined}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== "" && val !== "-" && !/^-?\d*\.?\d*$/.test(val)) return;
+                      setAmountStr(val);
+                      if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
+                    }}
+                    className="glass-input h-10 rounded-xl border-glass-edge text-xs tabular-nums"
                   />
+                  {errors.amount && (
+                    <p id="exp-amount-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                      {errors.amount}
+                    </p>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* Company Claim Section */}
-          <div className="rounded-2xl border border-glass-edge bg-glass/40 p-3">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-medium text-foreground">Company Claim</p>
-              <Switch
-                checked={claim === "Yes"}
-                aria-label="Mark as company claim"
-                onCheckedChange={(checked) => {
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="exp-category-trigger" className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Category
+                  </label>
+                  <Select value={category} onValueChange={handleCategoryChange}>
+                    <SelectTrigger
+                      id="exp-category-trigger"
+                      className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                    >
+                      <SelectValue placeholder="Choose category" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[100]">
+                      {categoryOptions.map((cat) => (
+                        <SelectItem key={cat} value={cat} className="rounded-xl text-xs">
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label htmlFor="exp-method-trigger" className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Payment Method
+                  </label>
+                  <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                    <SelectTrigger
+                      id="exp-method-trigger"
+                      className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                    >
+                      <SelectValue placeholder="Method" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[100]">
+                      {methodOptions.map((method) => (
+                        <SelectItem key={method} value={method} className="rounded-xl text-xs">
+                          {method}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="exp-desc" className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Description
+                </label>
+                <Input
+                  id="exp-desc"
+                  type="text"
+                  placeholder="What was this for?"
+                  value={description}
+                  aria-invalid={Boolean(errors.description)}
+                  aria-describedby={errors.description ? "exp-desc-error" : undefined}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (errors.description) setErrors((prev) => ({ ...prev, description: undefined }));
+                  }}
+                  className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                />
+                {errors.description && (
+                  <p id="exp-desc-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                    {errors.description}
+                  </p>
+                )}
+              </div>
+
+              {renderTravelFields && (
+                <div
+                  ref={travelFieldsRef}
+                  data-testid="travel-destination-fields"
+                  className="rounded-2xl border border-glass-edge bg-glass/45 p-3"
+                >
+                  <div className="travel-route-field mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+                    <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <span>Travel Route (From / To)</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="travel-route-field">
+                      <label htmlFor="exp-from" className="mb-1 block text-xs font-medium text-muted-foreground">
+                        From
+                      </label>
+                      <Input
+                        id="exp-from"
+                        type="text"
+                        placeholder="Starting point"
+                        value={from}
+                        onChange={(e) => setFrom(e.target.value)}
+                        className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                      />
+                    </div>
+                    <div className="travel-route-field">
+                      <label htmlFor="exp-to" className="mb-1 block text-xs font-medium text-muted-foreground">
+                        To
+                      </label>
+                      <Input
+                        id="exp-to"
+                        type="text"
+                        placeholder="Destination"
+                        value={to}
+                        onChange={(e) => setTo(e.target.value)}
+                        className="glass-input h-10 rounded-xl border-glass-edge text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <CompanyClaimCard
+                claim={claim}
+                claimStatus={claimStatus}
+                switchAriaLabel="Mark as company claim"
+                switchTestId="manual-company-claim-switch"
+                selectId="exp-claim-status"
+                onClaimChange={(checked) => {
                   const nextClaim: ClaimFlag = checked ? "Yes" : "No";
                   setClaim(nextClaim);
                   if (!checked) {
@@ -500,63 +816,419 @@ export function ExpenseModal({
                     setClaimStatus("Applied");
                   }
                 }}
+                onStatusChange={setClaimStatus}
               />
-            </div>
 
-            {claim === "Yes" && (
-              <div className="mt-3 border-t border-glass-edge pt-2.5">
-                <label htmlFor="exp-claim-status" className="mb-1 block text-xs font-medium text-muted-foreground">
-                  Claim Status
-                </label>
-                <Select
-                  value={claimStatus || "unset"}
-                  onValueChange={(val) =>
-                    setClaimStatus(val === "unset" ? "" : (val as ClaimStatus))
-                  }
-                >
-                  <SelectTrigger
-                    id="exp-claim-status"
-                    className="glass-input h-9 rounded-xl border-glass-edge text-xs"
+              {/* Compact Google Drive Status Strip */}
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-glass-edge bg-glass/35 px-3 py-2 text-[11px]">
+                <span className="flex items-center gap-1.5 truncate text-muted-foreground">
+                  <CloudCheck
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      driveStatus.connected
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-muted-foreground"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {driveStatus.connected
+                      ? `Drive Sync: ${driveStatus.email || "Connected"}`
+                      : "Google Drive offline"}
+                  </span>
+                </span>
+                {!driveStatus.connected && (
+                  <button
+                    type="button"
+                    disabled={connectingDrive}
+                    onClick={handleConnectDrive}
+                    className="cursor-pointer font-semibold text-foreground underline-offset-4 hover:underline disabled:opacity-50"
                   >
-                    <SelectValue placeholder="Claim status" />
-                  </SelectTrigger>
-                  <SelectContent className="z-[100]">
-                    <SelectItem value="Applied" className="rounded-xl text-xs">
-                      Applied (waiting)
-                    </SelectItem>
-                    <SelectItem value="Approved" className="rounded-xl text-xs">
-                      Approved
-                    </SelectItem>
-                    <SelectItem value="Rejected" className="rounded-xl text-xs">
-                      Rejected
-                    </SelectItem>
-                    <SelectItem value="unset" className="rounded-xl text-xs">
-                      Status not set
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                    {connectingDrive ? "Connecting..." : "Connect Drive"}
+                  </button>
+                )}
               </div>
-            )}
-          </div>
 
-          <div className="flex items-center gap-2.5 border-t border-glass-edge pt-3">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="glass settings-trigger-btn h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              data-testid="save-expense-btn"
-              className="btn-ink settings-trigger-btn h-10 flex-1 rounded-full text-xs font-semibold"
-            >
-              {initialExpense ? "Save Changes" : "Save Expense"}
-            </Button>
-          </div>
-        </form>
+              <div className="flex items-center gap-2.5 border-t border-glass-edge pt-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onOpenChange(false)}
+                  className="glass settings-trigger-btn h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  data-testid="save-expense-btn"
+                  className="btn-ink settings-trigger-btn h-10 flex-1 rounded-full text-xs font-semibold"
+                >
+                  {initialExpense ? "Save Changes" : "Save Expense"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div data-testid="expense-auto-panel" className="space-y-3.5">
+              {/* Google Drive Sync Bar */}
+              <div className="glass flex items-center justify-between gap-2 rounded-2xl border border-glass-edge px-3.5 py-2.5">
+                <div className="flex min-w-0 items-center gap-2 text-xs">
+                  <CloudCheck
+                    className={`h-4 w-4 shrink-0 ${
+                      driveStatus.connected
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-muted-foreground"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium text-foreground">
+                    {driveStatus.connected
+                      ? driveStatus.email || "Google Drive Connected"
+                      : "Google Drive Not Connected"}
+                  </span>
+                </div>
+                {driveStatus.connected ? (
+                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    Drive Sync ON
+                  </span>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    data-testid="track-connect-drive-btn"
+                    disabled={connectingDrive}
+                    onClick={handleConnectDrive}
+                    className="btn-ink settings-trigger-btn h-7 rounded-full px-3 text-[11px] font-semibold"
+                  >
+                    {connectingDrive ? "Connecting..." : "Connect Drive"}
+                  </Button>
+                )}
+              </div>
+
+              {autoError && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-500/40 bg-rose-500/12 p-3 text-xs text-rose-700 dark:text-rose-300"
+                >
+                  {autoError}
+                </div>
+              )}
+
+              {/* Hidden Single & Bulk File Inputs */}
+              <input
+                ref={singleFileInputRef}
+                data-testid="auto-single-file-input"
+                type="file"
+                accept="image/*,.pdf,.csv,.txt,.json,.html,.htm,.eml"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) {
+                    void handleReceiptFilesSelected(e.target.files);
+                  }
+                  e.currentTarget.value = "";
+                }}
+              />
+              <input
+                ref={bulkFileInputRef}
+                data-testid="auto-bulk-file-input"
+                type="file"
+                multiple
+                accept="image/*,.pdf,.csv,.txt,.json,.html,.htm,.eml"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) {
+                    void handleReceiptFilesSelected(e.target.files);
+                  }
+                  e.currentTarget.value = "";
+                }}
+              />
+
+              {/* Single & Bulk Upload Dropzone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFiles(true);
+                }}
+                onDragLeave={() => setIsDraggingFiles(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFiles(false);
+                  if (e.dataTransfer.files?.length) {
+                    void handleReceiptFilesSelected(e.dataTransfer.files);
+                  }
+                }}
+                className={`rounded-2xl border border-dashed p-4 text-center transition-colors ${
+                  isDraggingFiles
+                    ? "border-primary bg-glass-strong/70"
+                    : "border-glass-edge bg-glass/35"
+                }`}
+              >
+                <div className="flex flex-col items-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      data-testid="auto-single-upload-btn"
+                      disabled={parsingReceipts || submittingAuto}
+                      onClick={() => singleFileInputRef.current?.click()}
+                      className="btn-ink settings-trigger-btn h-9 gap-1.5 rounded-full px-4 text-xs font-semibold"
+                    >
+                      {parsingReceipts ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>Upload Receipt</span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      data-testid="auto-bulk-upload-btn"
+                      disabled={parsingReceipts || submittingAuto}
+                      onClick={() => bulkFileInputRef.current?.click()}
+                      className="glass settings-trigger-btn h-9 gap-1.5 rounded-full border border-glass-edge px-4 text-xs font-semibold"
+                    >
+                      <FolderUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Bulk Upload</span>
+                    </Button>
+                  </div>
+
+                  <p className="text-[11px] text-muted-foreground">
+                    Drop Images, PDF, TXT, or CSV receipts · Auto-sorts &amp; syncs to Drive
+                  </p>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-glass-edge/60 pt-2.5 text-left">
+                  <span className="text-[11px] font-medium text-foreground">
+                    Auto-log on upload
+                  </span>
+                  <Switch
+                    data-testid="auto-instant-submit-switch"
+                    checked={autoInstantLog}
+                    aria-label="Auto-log confident receipts immediately on upload"
+                    onCheckedChange={setAutoInstantLog}
+                  />
+                </div>
+              </div>
+
+              {/* Company Claim Switch (Available & Synced in Auto Mode) */}
+              <CompanyClaimCard
+                claim={autoClaim}
+                claimStatus={autoClaimStatus}
+                switchAriaLabel="Mark uploaded receipts as company claim"
+                switchTestId="auto-company-claim-switch"
+                selectId="auto-exp-claim-status"
+                onClaimChange={handleAutoClaimToggle}
+                onStatusChange={handleAutoClaimStatusChange}
+              />
+
+              {/* Sorted Parsed Receipt Review Queue */}
+              {autoDrafts.length > 0 && (
+                <div ref={autoQueueRef} data-testid="auto-parsed-queue" className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                      <span>Auto-Sorted Entries ({autoDrafts.length})</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAutoDrafts([])}
+                      className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground"
+                    >
+                      Clear all
+                    </button>
+                  </div>
+
+                  <div className="glass-scroll max-h-60 space-y-2.5 overflow-y-auto pr-1">
+                    {autoDrafts.map((draft) => {
+                      const draftIsTravel = draft.category.trim().toLowerCase() === "travel";
+                      return (
+                        <div
+                          key={draft.draftId}
+                          data-testid={`auto-draft-${draft.draftId}`}
+                          className="auto-draft-card glass space-y-2 rounded-2xl border border-glass-edge p-3"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[11px] font-medium text-foreground">
+                                {draft.fileName}
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  draft.amount !== 0
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "bg-amber-500/20 text-amber-800 dark:text-amber-300"
+                                }`}
+                              >
+                                {draft.amount !== 0 ? "Sorted" : "Enter amount"}
+                              </span>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateAutoDraft(draft.draftId, {
+                                    claim: draft.claim === "Yes" ? "No" : "Yes",
+                                    claimStatus:
+                                      draft.claim === "Yes" ? "" : autoClaimStatus || "Applied",
+                                  })
+                                }
+                                className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                                  draft.claim === "Yes"
+                                    ? "border-amber-500/40 bg-amber-500/18 text-amber-800 dark:text-amber-300"
+                                    : "border-glass-edge bg-glass/60 text-muted-foreground"
+                                }`}
+                              >
+                                {draft.claim === "Yes" ? "Claim: Yes" : "Claim"}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Remove ${draft.fileName}`}
+                                onClick={() => removeAutoDraft(draft.draftId)}
+                                className="cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <Input
+                              type="date"
+                              aria-label={`Date for ${draft.fileName}`}
+                              value={draft.date}
+                              onChange={(e) =>
+                                updateAutoDraft(draft.draftId, { date: e.target.value })
+                              }
+                              className="glass-input h-8 rounded-xl border-glass-edge text-xs"
+                            />
+                            <Input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Amount for ${draft.fileName}`}
+                              placeholder={`Amount (${currencySymbol})`}
+                              value={draft.amount === 0 ? "" : String(draft.amount)}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                if (v !== "" && v !== "-" && !/^-?\d*\.?\d*$/.test(v)) return;
+                                updateAutoDraft(draft.draftId, {
+                                  amount: v === "" || v === "-" ? 0 : Number(v),
+                                });
+                              }}
+                              className="glass-input h-8 rounded-xl border-glass-edge text-xs tabular-nums"
+                            />
+                            <Select
+                              value={draft.category}
+                              onValueChange={(val) =>
+                                updateAutoDraft(draft.draftId, { category: val })
+                              }
+                            >
+                              <SelectTrigger
+                                aria-label={`Category for ${draft.fileName}`}
+                                className="glass-input h-8 rounded-xl border-glass-edge text-xs"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent className="z-[100]">
+                                {categoryOptions.map((cat) => (
+                                  <SelectItem key={cat} value={cat} className="rounded-xl text-xs">
+                                    {cat}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Select
+                              value={draft.paymentMethod}
+                              onValueChange={(val) =>
+                                updateAutoDraft(draft.draftId, {
+                                  paymentMethod: val as TrackPaymentMethod,
+                                })
+                              }
+                            >
+                              <SelectTrigger
+                                aria-label={`Payment method for ${draft.fileName}`}
+                                className="glass-input h-8 rounded-xl border-glass-edge text-xs"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent className="z-[100]">
+                                {methodOptions.map((m) => (
+                                  <SelectItem key={m} value={m} className="rounded-xl text-xs">
+                                    {m}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <Input
+                            type="text"
+                            aria-label={`Description for ${draft.fileName}`}
+                            placeholder="Description"
+                            value={draft.description}
+                            onChange={(e) =>
+                              updateAutoDraft(draft.draftId, { description: e.target.value })
+                            }
+                            className="glass-input h-8 rounded-xl border-glass-edge text-xs"
+                          />
+
+                          {draftIsTravel && (
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <Input
+                                type="text"
+                                aria-label={`From for ${draft.fileName}`}
+                                placeholder="From"
+                                value={draft.from}
+                                onChange={(e) =>
+                                  updateAutoDraft(draft.draftId, { from: e.target.value })
+                                }
+                                className="glass-input h-8 rounded-xl border-glass-edge text-xs"
+                              />
+                              <Input
+                                type="text"
+                                aria-label={`To for ${draft.fileName}`}
+                                placeholder="To"
+                                value={draft.to}
+                                onChange={(e) =>
+                                  updateAutoDraft(draft.draftId, { to: e.target.value })
+                                }
+                                className="glass-input h-8 rounded-xl border-glass-edge text-xs"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2.5 border-t border-glass-edge pt-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onOpenChange(false)}
+                  className="glass settings-trigger-btn h-10 flex-1 rounded-full border border-glass-edge text-xs font-medium"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  data-testid="save-auto-expenses-btn"
+                  disabled={parsingReceipts || submittingAuto || autoDrafts.length === 0}
+                  onClick={() => void submitAutoDraftsList(autoDrafts)}
+                  className="btn-ink settings-trigger-btn h-10 flex-1 rounded-full text-xs font-semibold"
+                >
+                  {submittingAuto
+                    ? "Syncing to Drive..."
+                    : `Auto Log (${autoDrafts.length})`}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

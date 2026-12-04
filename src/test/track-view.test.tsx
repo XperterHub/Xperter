@@ -53,11 +53,13 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.getByTestId("kpi-remaining-month")).toHaveTextContent("₹3,439.98");
     expect(screen.getByTestId("track-kpi-savings-left")).toHaveTextContent("₹3,439.98");
 
-    // Removed KPI cards & warning threshold copy must be absent
+    // Removed KPI cards, empty Overview banner, & warning threshold copy must be absent
     expect(screen.queryByText("Monthly budget")).toBeNull();
     expect(screen.queryByText("Avg per day so far")).toBeNull();
     expect(screen.queryByText("Top category")).toBeNull();
     expect(screen.queryByText(/Amber warning/i)).toBeNull();
+    expect(screen.queryByText(/No expenses in/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add Expense/i })).toBeNull();
 
     // Category Budgets & Spend starts collapsed as a clean dropdown panel
     const toggleBtn = screen.getByTestId("category-budgets-dropdown-toggle");
@@ -88,6 +90,12 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
   it("switches months to November 2026 and updates Spent & Remaining KPIs cleanly", () => {
     render(<TrackPage />);
 
+    // Switch to future empty month -> empty Overview banner & Add Expense button must stay absent
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.queryByText(/No expenses in/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add Expense/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     expect(screen.getByTestId("track-active-month")).toHaveTextContent("November 2026");
     expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹2,460.05");
@@ -247,13 +255,14 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     fireEvent.click(screen.getByTestId("track-tab-overview"));
     expect(screen.getByTestId("track-kpi-savings-left")).toHaveTextContent("₹23,439.98");
 
-    // 3. Expenses: switching to All months and searching stays intact even after logging a November expense
+    // 3. Expenses: Add Entry button removed, search bar aligned, switching to All months stays intact via header Log Expense
     fireEvent.click(screen.getByTestId("track-tab-expenses"));
+    expect(screen.queryByRole("button", { name: /Add Entry/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /All months/i }));
     const searchInput = screen.getByLabelText("Search expenses") as HTMLInputElement;
     fireEvent.change(searchInput, { target: { value: "Train" } });
 
-    fireEvent.click(screen.getByRole("button", { name: /Add Entry/i }));
+    fireEvent.click(screen.getByTestId("track-add-expense-btn"));
     const modal = await screen.findByTestId("track-expense-dialog");
     fireEvent.click(within(modal).getByRole("button", { name: "Mark Refund" }));
     expect(within(modal).getByRole("button", { name: "Refund (-)" })).toBeInTheDocument();
@@ -271,5 +280,57 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
 
     expect((screen.getByLabelText("Search expenses") as HTMLInputElement).value).toBe("Train");
     expect(screen.getByText("Train ticket refund")).toBeInTheDocument();
+  });
+
+  it("supports switching Manual & Auto inside Log Expense, auto-sorting single & bulk receipts with Company Claim, and removing Manual/Auto friction", async () => {
+    render(<TrackPage />);
+
+    fireEvent.click(screen.getByTestId("track-add-expense-btn"));
+    const modal = await screen.findByTestId("track-expense-dialog");
+
+    // Manual & Auto tabs live inside Log Expense popup
+    const manualTab = within(modal).getByTestId("expense-mode-manual");
+    const autoTab = within(modal).getByTestId("expense-mode-auto");
+    expect(manualTab).toHaveAttribute("aria-selected", "true");
+    expect(within(modal).getByTestId("manual-company-claim-switch")).toBeInTheDocument();
+
+    fireEvent.click(autoTab);
+    expect(autoTab).toHaveAttribute("aria-selected", "true");
+    const autoPanel = await within(modal).findByTestId("expense-auto-panel");
+
+    // Company Claim switch exists in Auto mode too
+    const autoClaimSwitch = within(autoPanel).getByTestId("auto-company-claim-switch");
+    fireEvent.click(autoClaimSwitch);
+
+    // Upload bulk receipt files -> automatically sorted into category, method, amount & stamped Claim: Yes
+    const receiptA = new File(
+      ["Swiggy Dinner Bowl\nDate: 2026-12-03\nPaid via UPI\nTotal: ₹290"],
+      "swiggy_dinner.txt",
+      { type: "text/plain" },
+    );
+    const receiptB = new File(
+      ["IndiGo Flight Receipt\nDate: 2026-12-03\nFrom: BLR\nTo: HYD\nCredit Card\nAmount Paid: ₹2100"],
+      "indigo_flight.txt",
+      { type: "text/plain" },
+    );
+
+    const bulkInput = within(autoPanel).getByTestId("auto-bulk-file-input") as HTMLInputElement;
+    fireEvent.change(bulkInput, { target: { files: [receiptA, receiptB] } });
+
+    const queue = await within(autoPanel).findByTestId("auto-parsed-queue");
+    expect(within(queue).getByText("Auto-Sorted Entries (2)")).toBeInTheDocument();
+    expect(within(queue).getByDisplayValue("Swiggy Dinner Bowl")).toBeInTheDocument();
+    expect(within(queue).getByDisplayValue("290")).toBeInTheDocument();
+    expect(within(queue).getByDisplayValue("BLR")).toBeInTheDocument();
+    expect(within(queue).getByDisplayValue("HYD")).toBeInTheDocument();
+
+    fireEvent.click(within(autoPanel).getByTestId("save-auto-expenses-btn"));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("track-expense-dialog")).toBeNull();
+    });
+
+    // December total rises from 5560.02 + 290 + 2100 = 7950.02
+    expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹7,950.02");
   });
 });
