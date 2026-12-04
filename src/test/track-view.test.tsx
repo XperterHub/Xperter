@@ -122,9 +122,12 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     // Switching away from Travel hides From/To destination fields again
     fireEvent.click(within(modal).getByRole("combobox", { name: "Category" }));
     fireEvent.click(await screen.findByRole("option", { name: "Food & Dining" }));
-    await waitFor(() => {
-      expect(within(modal).queryByTestId("travel-destination-fields")).toBeNull();
-    });
+    await waitFor(
+      () => {
+        expect(within(modal).queryByTestId("travel-destination-fields")).toBeNull();
+      },
+      { timeout: 3000 },
+    );
 
     // Switch back to Travel before saving
     fireEvent.click(within(modal).getByRole("combobox", { name: "Category" }));

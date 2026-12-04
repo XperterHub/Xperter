@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import gsap from "gsap";
-import { APP_NAME, GLYPH_IMAGES } from "@/lib/config";
+import { APP_NAME } from "@/lib/config";
 
 export function XperterLogoSvg({ size = 44, className = "" }: { size?: number; className?: string }) {
   return (
@@ -84,7 +84,13 @@ export function XperterLogoSvg({ size = 44, className = "" }: { size?: number; c
   );
 }
 
-export function BrandIcon({ size = 56, src = "/xperter-logo-120x120.png" }: { size?: number; src?: string }) {
+export const BrandIcon = memo(function BrandIcon({
+  size = 56,
+  src = "/xperter-logo-120x120.png",
+}: {
+  size?: number;
+  src?: string;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLDivElement>(null);
   const iconSize = Math.round(size * 0.78);
@@ -93,6 +99,13 @@ export function BrandIcon({ size = 56, src = "/xperter-logo-120x120.png" }: { si
     const icon = iconRef.current;
     const wrap = wrapRef.current;
     if (!icon || !wrap) return;
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
 
     const floatTween = gsap.to(icon, {
       y: -1.5,
@@ -149,6 +162,7 @@ export function BrandIcon({ size = 56, src = "/xperter-logo-120x120.png" }: { si
             src={src}
             alt="Xperter logo"
             draggable={false}
+            decoding="async"
             width={iconSize}
             height={iconSize}
             className="object-cover rounded-full"
@@ -162,7 +176,7 @@ export function BrandIcon({ size = 56, src = "/xperter-logo-120x120.png" }: { si
       </div>
     </div>
   );
-}
+});
 
 export function BrandMark() {
   return (

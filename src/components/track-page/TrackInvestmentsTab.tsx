@@ -110,14 +110,9 @@ export function TrackInvestmentsTab({
         className="frost-panel box-lens-open border border-glass-edge"
       >
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-base font-medium text-foreground">
-              Investments &amp; Auto-Pay Rules — {snapshot.monthLabel}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Plans with Auto-pay enabled deduct automatically on their scheduled day in Cash Flow and Daily Spending.
-            </p>
-          </div>
+          <h2 className="text-base font-medium text-foreground">
+            Investments &amp; Auto-Pay Rules — {snapshot.monthLabel}
+          </h2>
           <Button
             type="button"
             onClick={onOpenAdd}
@@ -132,9 +127,6 @@ export function TrackInvestmentsTab({
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge py-12 text-center">
             <PiggyBank className="h-8 w-8 text-muted-foreground opacity-60" aria-hidden="true" />
             <h3 className="mt-3 text-base font-medium text-foreground">No investments added</h3>
-            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-              Add SIPs, index funds, gold, or one-time investments and toggle Auto-pay as needed.
-            </p>
             <Button
               type="button"
               onClick={onOpenAdd}

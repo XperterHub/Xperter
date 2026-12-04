@@ -82,7 +82,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "An immersive chrome-and-glass space for messaging and calls." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "google-adsense-account", content: "ca-pub-2509450853164699" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -96,18 +95,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/xperter-logo.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/xperter-logo-120x120.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/xperter-logo-192x192.png" },
-    ],
-    scripts: [
-      {
-        async: true,
-        src: "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2509450853164699",
-        crossOrigin: "anonymous",
-      },
-      {
-        async: true,
-        src: "https://cdn.ampproject.org/v0/amp-auto-ads-0.1.js",
-        "custom-element": "amp-auto-ads",
-      },
     ],
   }),
   shellComponent: RootShell,
@@ -126,7 +113,6 @@ function RootShell({ children }: { children: ReactNode }) {
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2509450853164699"
           crossOrigin="anonymous"
         />
-        {/* @ts-expect-error custom-element attribute for AMP auto ads */}
         <script
           async
           custom-element="amp-auto-ads"

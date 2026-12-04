@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,16 +13,6 @@ import {
   Plus,
   Wallet,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,11 +29,14 @@ import {
 import {
   formatCurrency,
   formatPercent,
-  formatReadableDate,
   type CategoryBudgetStatus,
   type TrackDashboardSnapshot,
 } from "@/lib/track-tracker";
 import { animateLiquidCollapse, animateLiquidExpand } from "./track-motion";
+
+const CategorySpendChart = lazy(() =>
+  import("./TrackCharts").then((m) => ({ default: m.CategorySpendChart })),
+);
 
 export type TrackTabKey =
   | "overview"
@@ -123,46 +116,29 @@ export function TrackOverviewTab({
   onNavigateTab,
   onOpenAddExpense,
 }: TrackOverviewTabProps) {
-  const [chartMounted, setChartMounted] = useState(false);
-  const [chartWidth, setChartWidth] = useState(0);
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-
   const [categoryViewMode, setCategoryViewMode] = useState<string>("active");
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [renderCategoryPanel, setRenderCategoryPanel] = useState(false);
   const categoryPanelRef = useRef<HTMLDivElement>(null);
   const shouldAnimateCategoryExpandRef = useRef(false);
 
-  useEffect(() => {
-    setChartMounted(true);
-    const el = chartContainerRef.current;
-    if (!el) return;
-    const syncWidth = () => {
-      if (el.clientWidth > 0) {
-        setChartWidth(el.clientWidth);
-      }
-    };
-    syncWidth();
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(syncWidth);
-      ro.observe(el);
-      return () => ro.disconnect();
-    }
-    return undefined;
-  }, [snapshot.monthStartIso]);
-
-  const activeCategoryBreakdown = snapshot.categoryBreakdown.filter(
-    (c) => c.spent !== 0 || c.monthlyBudget > 0,
+  const activeCategoryBreakdown = useMemo(
+    () => snapshot.categoryBreakdown.filter((c) => c.spent !== 0 || c.monthlyBudget > 0),
+    [snapshot.categoryBreakdown],
   );
-  const activeCategoryChartData = activeCategoryBreakdown.map((c) => ({
-    name:
-      SHORT_CATEGORY_LABELS[c.name] ??
-      (c.name.length > 8 ? `${c.name.slice(0, 7)}…` : c.name),
-    fullName: c.name,
-    spent: Math.max(0, c.spent),
-    budget: c.monthlyBudget,
-    status: c.status,
-  }));
+  const activeCategoryChartData = useMemo(
+    () =>
+      activeCategoryBreakdown.map((c) => ({
+        name:
+          SHORT_CATEGORY_LABELS[c.name] ??
+          (c.name.length > 8 ? `${c.name.slice(0, 7)}…` : c.name),
+        fullName: c.name,
+        spent: Math.max(0, c.spent),
+        budget: c.monthlyBudget,
+        status: c.status,
+      })),
+    [activeCategoryBreakdown],
+  );
 
   useEffect(() => {
     if (!renderCategoryPanel || !categoryDropdownOpen || !shouldAnimateCategoryExpandRef.current) {
@@ -206,18 +182,24 @@ export function TrackOverviewTab({
 
   const hasBudgetPlan = snapshot.totalMonthlyBudget > 0;
   const remainingThisMonth = hasBudgetPlan ? snapshot.budgetRemaining : snapshot.savingsLeft;
-  const displayedCategoryRows =
-    categoryViewMode === "active"
-      ? activeCategoryBreakdown
-      : categoryViewMode === "all"
-        ? snapshot.categoryBreakdown
-        : snapshot.categoryBreakdown.filter((c) => c.name === categoryViewMode);
+  const displayedCategoryRows = useMemo(
+    () =>
+      categoryViewMode === "active"
+        ? activeCategoryBreakdown
+        : categoryViewMode === "all"
+          ? snapshot.categoryBreakdown
+          : snapshot.categoryBreakdown.filter((c) => c.name === categoryViewMode),
+    [categoryViewMode, activeCategoryBreakdown, snapshot.categoryBreakdown],
+  );
   const selectedSingleCategory =
     categoryViewMode !== "active" && categoryViewMode !== "all"
       ? (displayedCategoryRows[0] ?? null)
       : null;
 
-  const hasAnyBudgets = activeCategoryChartData.some((d) => d.budget > 0);
+  const hasAnyBudgets = useMemo(
+    () => activeCategoryChartData.some((d) => d.budget > 0),
+    [activeCategoryChartData],
+  );
 
   const salaryTotal = Math.max(1, snapshot.salary);
   const investedPctOfSalary = Math.min(
@@ -239,16 +221,9 @@ export function TrackOverviewTab({
           padding="sm"
           className="frost-panel box-lens-open flex flex-col items-start justify-between gap-3 border border-glass-edge sm:flex-row sm:items-center"
         >
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-foreground">
-              No expenses recorded in {snapshot.monthLabel}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {hasAnyExpensesAnywhere && latestExpenseMonthAnchor
-                ? "Switch to your latest active month or log a new expense here."
-                : "Start logging daily expenses or import your Excel CSV ledger."}
-            </p>
-          </div>
+          <p className="text-sm font-medium text-foreground">
+            No expenses in {snapshot.monthLabel}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             {hasAnyExpensesAnywhere && latestExpenseMonthAnchor && (
               <Button
@@ -385,15 +360,15 @@ export function TrackOverviewTab({
           className="frost-panel box-lens-open border border-glass-edge lg:col-span-7"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-medium text-foreground">Spending by Category</h2>
-              <p className="text-xs text-muted-foreground">
-                {snapshot.monthStartIso} to {snapshot.monthEndIso}
-              </p>
+            <h2 className="text-base font-medium text-foreground">Spending by Category</h2>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+              <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                {snapshot.monthStartIso.slice(5)} – {snapshot.monthEndIso.slice(5)}
+              </span>
+              <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                {activeCategoryChartData.length} active
+              </span>
             </div>
-            <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-              {activeCategoryChartData.length} active
-            </span>
           </div>
 
           {activeCategoryChartData.length === 0 ? (
@@ -401,102 +376,16 @@ export function TrackOverviewTab({
               <p>No active category spending in {snapshot.monthLabel}.</p>
             </div>
           ) : (
-            <div ref={chartContainerRef} className="h-[220px] w-full">
-              {chartMounted &&
-                (() => {
-                  const chartElement = (
-                    <BarChart
-                      width={chartWidth > 0 ? chartWidth : 520}
-                      height={220}
-                      data={activeCategoryChartData}
-                      margin={{ top: 8, right: 10, left: 0, bottom: 4 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.1} vertical={false} />
-                      <XAxis
-                        dataKey="name"
-                        interval={0}
-                        tick={{ fontSize: 10, fill: "currentColor", opacity: 0.78 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.72 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={52}
-                        tickFormatter={(v) => `${currencySymbol}${v}`}
-                      />
-                      <Tooltip
-                        cursor={{ fill: "currentColor", fillOpacity: 0.06 }}
-                        content={({ active, payload }) => {
-                          if (!active || !payload?.length) return null;
-                          const item = payload[0]?.payload as {
-                            fullName: string;
-                            spent: number;
-                            budget: number;
-                            status: string;
-                          };
-                          return (
-                            <div className="glass rounded-2xl border border-glass-edge px-3 py-2 text-xs text-foreground shadow-xl">
-                              <p className="font-semibold">{item.fullName}</p>
-                              <p className="mt-1 tabular-nums">
-                                Spent: <span className="font-semibold">{formatCurrency(item.spent, currencySymbol)}</span>
-                              </p>
-                              {item.budget > 0 && (
-                                <p className="tabular-nums text-muted-foreground">
-                                  Budget: {formatCurrency(item.budget, currencySymbol)}
-                                </p>
-                              )}
-                              <p className="mt-0.5 text-[10px] text-muted-foreground">{item.status}</p>
-                            </div>
-                          );
-                        }}
-                      />
-                      {hasAnyBudgets && (
-                        <Bar
-                          dataKey="budget"
-                          fill="currentColor"
-                          fillOpacity={0.14}
-                          radius={[8, 8, 3, 3]}
-                          maxBarSize={24}
-                          isAnimationActive={false}
-                        />
-                      )}
-                      <Bar
-                        dataKey="spent"
-                        radius={[10, 10, 4, 4]}
-                        maxBarSize={hasAnyBudgets ? 26 : 44}
-                        isAnimationActive={false}
-                      >
-                        {activeCategoryChartData.map((entry) => (
-                          <Cell
-                            key={entry.fullName}
-                            fill={
-                              entry.status === "Over budget"
-                                ? "var(--color-destructive)"
-                                : entry.status === "Warning"
-                                  ? "var(--color-chart-4)"
-                                  : "var(--color-chart-2)"
-                            }
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  );
-
-                  return chartWidth > 0 ? (
-                    chartElement
-                  ) : (
-                    <ResponsiveContainer
-                      width="100%"
-                      height={220}
-                      initialDimension={{ width: 520, height: 220 }}
-                    >
-                      {chartElement}
-                    </ResponsiveContainer>
-                  );
-                })()}
-            </div>
+            <Suspense
+              fallback={<div className="h-[220px] w-full animate-pulse rounded-2xl bg-foreground/5" />}
+            >
+              <CategorySpendChart
+                data={activeCategoryChartData}
+                hasAnyBudgets={hasAnyBudgets}
+                currencySymbol={currencySymbol}
+                watchKey={snapshot.monthStartIso}
+              />
+            </Suspense>
           )}
         </GlassCard>
 
@@ -545,10 +434,6 @@ export function TrackOverviewTab({
               })}
             </div>
           </div>
-
-          <p className="mt-4 border-t border-glass-edge pt-2.5 text-[11px] text-muted-foreground">
-            Share calculated against net spending in {snapshot.monthLabel}.
-          </p>
         </GlassCard>
       </div>
 
@@ -560,17 +445,17 @@ export function TrackOverviewTab({
         className="frost-panel box-lens-open border border-glass-edge"
       >
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
               <Layers className="h-4 w-4" aria-hidden="true" />
             </span>
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-medium text-foreground">
                 Category Budgets &amp; Spend
               </h2>
-              <p className="text-xs text-muted-foreground">
-                {activeCategoryBreakdown.length} active of {snapshot.categoryBreakdown.length} categories · Choose a view or inspect in Ledger
-              </p>
+              <span className="rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                {activeCategoryBreakdown.length}/{snapshot.categoryBreakdown.length} active
+              </span>
             </div>
           </div>
 
@@ -791,12 +676,7 @@ export function TrackOverviewTab({
           className="frost-panel box-lens-open border border-glass-edge lg:col-span-7"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-medium text-foreground">Monthly Cash Flow</h2>
-              <p className="text-xs text-muted-foreground">
-                Auto-pay investments deduct from take-home salary automatically.
-              </p>
-            </div>
+            <h2 className="text-base font-medium text-foreground">Monthly Cash Flow</h2>
             <button
               type="button"
               onClick={() => onNavigateTab("investments")}
@@ -896,9 +776,6 @@ export function TrackOverviewTab({
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">
-            Savings left = salary - auto-investments - expenses. Reference date: {formatReadableDate(snapshot.todayIso)}.
-          </p>
         </GlassCard>
 
         {/* Company Claims */}
@@ -978,9 +855,6 @@ export function TrackOverviewTab({
                 {formatCurrency(snapshot.claims.netAfterApprovedClaims, currencySymbol)}
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Spent this month minus approved claims in {snapshot.monthLabel}.
-            </p>
           </div>
         </GlassCard>
       </div>

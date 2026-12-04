@@ -299,12 +299,7 @@ export function TrackSettingsTab({
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
-            <div>
-              <h2 className="text-base font-medium text-foreground">Monthly Income</h2>
-              <p className="text-xs text-muted-foreground">
-                Base take-home salary used across Cash Flow &amp; Budget Share.
-              </p>
-            </div>
+            <h2 className="text-base font-medium text-foreground">Monthly Income</h2>
           </div>
 
           <form onSubmit={handleSaveSalary} className="space-y-3">
@@ -480,28 +475,22 @@ export function TrackSettingsTab({
         className="frost-panel box-lens-open border border-glass-edge"
       >
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
               <Layers className="h-4 w-4" aria-hidden="true" />
             </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-medium text-foreground">
-                  Category Budgets &amp; Salary Share
-                </h2>
-                {totalBudget > 0 && (
-                  <span className="rounded-full border border-glass-edge bg-glass/70 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
-                    {formatCurrency(totalBudget, settings.currencySymbol)} set
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Linked Monthly Salary:{" "}
-                <strong>{formatCurrency(effectiveSalary, settings.currencySymbol)}</strong>
-                {budgetsEnabled
-                  ? " · Edit budgets directly or apply your % of Salary plan."
-                  : " · Enable the switch to configure category limits."}
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-medium text-foreground">
+                Category Budgets &amp; Salary Share
+              </h2>
+              <span className="rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                Salary: {formatCurrency(effectiveSalary, settings.currencySymbol)}
+              </span>
+              {totalBudget > 0 && (
+                <span className="rounded-full border border-glass-edge bg-glass/70 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
+                  {formatCurrency(totalBudget, settings.currencySymbol)} set
+                </span>
+              )}
             </div>
           </div>
 

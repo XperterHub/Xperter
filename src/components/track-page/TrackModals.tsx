@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Calendar,
@@ -173,7 +173,7 @@ export function ExpenseModal({
       animateLiquidCollapse(
         travelFieldsRef.current,
         () => setRenderTravelFields(false),
-        0.22,
+        0.16,
       );
     }
   };
@@ -243,20 +243,28 @@ export function ExpenseModal({
   const isNegative = amountStr.trim().startsWith("-") || Number(amountStr) < 0;
   const errorEntries = Object.entries(errors).filter(([, msg]) => Boolean(msg));
 
-  const categoryOptions = Array.from(
-    new Set([
-      ...categories.map((c) => c.name),
-      ...(category && !categories.some((c) => c.name === category) ? [category] : []),
-    ]),
+  const categoryOptions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...categories.map((c) => c.name),
+          ...(category && !categories.some((c) => c.name === category) ? [category] : []),
+        ]),
+      ),
+    [categories, category],
   );
 
-  const methodOptions = Array.from(
-    new Set([
-      ...paymentMethods,
-      ...(paymentMethod && !paymentMethods.includes(paymentMethod as TrackPaymentMethod)
-        ? [paymentMethod]
-        : []),
-    ]),
+  const methodOptions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...paymentMethods,
+          ...(paymentMethod && !paymentMethods.includes(paymentMethod as TrackPaymentMethod)
+            ? [paymentMethod]
+            : []),
+        ]),
+      ),
+    [paymentMethods, paymentMethod],
   );
 
   return (
@@ -277,10 +285,8 @@ export function ExpenseModal({
             <Receipt className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>{initialExpense ? "Edit Expense" : "Log Expense"}</span>
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            {initialExpense
-              ? "Update this ledger entry. Dashboard, cash flow, and daily balance recalculate automatically."
-              : "Add a transaction or refund. Use a negative amount for a refund."}
+          <DialogDescription className="sr-only">
+            {initialExpense ? "Edit expense details" : "Log a new expense or refund"}
           </DialogDescription>
         </DialogHeader>
 
@@ -352,7 +358,7 @@ export function ExpenseModal({
                 placeholder="0.00"
                 value={amountStr}
                 aria-invalid={Boolean(errors.amount)}
-                aria-describedby={errors.amount ? "exp-amount-error" : "exp-amount-hint"}
+                aria-describedby={errors.amount ? "exp-amount-error" : undefined}
                 onChange={(e) => {
                   const val = e.target.value;
                   if (val !== "" && val !== "-" && !/^-?\d*\.?\d*$/.test(val)) return;
@@ -361,13 +367,9 @@ export function ExpenseModal({
                 }}
                 className="glass-input h-10 rounded-xl border-glass-edge text-xs tabular-nums"
               />
-              {errors.amount ? (
+              {errors.amount && (
                 <p id="exp-amount-error" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
                   {errors.amount}
-                </p>
-              ) : (
-                <p id="exp-amount-hint" className="mt-1 text-[10px] text-muted-foreground">
-                  Negative value logs a refund.
                 </p>
               )}
             </div>
@@ -485,12 +487,7 @@ export function ExpenseModal({
           {/* Company Claim Section */}
           <div className="rounded-2xl border border-glass-edge bg-glass/40 p-3">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-foreground">Company Claim</p>
-                <p className="text-[11px] text-muted-foreground">
-                  Track reimbursable expenses separately on Dashboard
-                </p>
-              </div>
+              <p className="text-xs font-medium text-foreground">Company Claim</p>
               <Switch
                 checked={claim === "Yes"}
                 aria-label="Mark as company claim"
@@ -620,23 +617,26 @@ export function InvestmentModal({
     setErrorMsg(null);
   }, [open, initialInvestment, defaultDate]);
 
-  const previewDates =
-    parseIsoDate(startDate) && Number(amountStr) > 0
-      ? getInvestmentDatesInMonth(
-          {
-            id: "preview",
-            name: name || "Preview",
-            category,
-            amountPerPayment: Number(amountStr) || 0,
-            plan,
-            startDate,
-            autoPay,
-            createdAt: 0,
-          },
-          viewYear,
-          viewMonth,
-        )
-      : [];
+  const previewDates = useMemo(
+    () =>
+      open && parseIsoDate(startDate) && Number(amountStr) > 0
+        ? getInvestmentDatesInMonth(
+            {
+              id: "preview",
+              name: name || "Preview",
+              category,
+              amountPerPayment: Number(amountStr) || 0,
+              plan,
+              startDate,
+              autoPay,
+              createdAt: 0,
+            },
+            viewYear,
+            viewMonth,
+          )
+        : [],
+    [open, startDate, amountStr, name, category, plan, autoPay, viewYear, viewMonth],
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -688,8 +688,8 @@ export function InvestmentModal({
             <PiggyBank className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>{initialInvestment ? "Edit Investment" : "Add Investment"}</span>
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Auto-pay investments automatically deduct from monthly salary on their scheduled day.
+          <DialogDescription className="sr-only">
+            Configure investment auto-pay plan
           </DialogDescription>
         </DialogHeader>
 
@@ -881,8 +881,8 @@ export function DayDetailModal({
                 <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>{formatReadableDate(row.date)}</span>
               </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Daily breakdown and remaining salary balance
+              <DialogDescription className="sr-only">
+                Daily spending and investment breakdown
               </DialogDescription>
             </DialogHeader>
 

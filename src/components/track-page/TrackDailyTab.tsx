@@ -1,15 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
 import { CalendarDays, Plus } from "lucide-react";
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +7,10 @@ import {
   type DailySpendingRow,
   type TrackDashboardSnapshot,
 } from "@/lib/track-tracker";
+
+const DailySpendChart = lazy(() =>
+  import("./TrackCharts").then((m) => ({ default: m.DailySpendChart })),
+);
 
 interface TrackDailyTabProps {
   snapshot: TrackDashboardSnapshot;
@@ -32,39 +26,26 @@ export function TrackDailyTab({
   onQuickAddOnDate,
 }: TrackDailyTabProps) {
   const [activityOnly, setActivityOnly] = useState(false);
-  const [chartMounted, setChartMounted] = useState(false);
-  const [chartWidth, setChartWidth] = useState(0);
-  const chartContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setChartMounted(true);
-    const el = chartContainerRef.current;
-    if (!el) return;
-    const syncWidth = () => {
-      if (el.clientWidth > 0) {
-        setChartWidth(el.clientWidth);
-      }
-    };
-    syncWidth();
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(syncWidth);
-      ro.observe(el);
-      return () => ro.disconnect();
-    }
-    return undefined;
-  }, []);
+  const visibleRows = useMemo(
+    () =>
+      activityOnly
+        ? snapshot.dailyRows.filter((r) => r.spent !== 0 || r.invested !== 0 || r.isToday)
+        : snapshot.dailyRows,
+    [activityOnly, snapshot.dailyRows],
+  );
 
-  const visibleRows = activityOnly
-    ? snapshot.dailyRows.filter((r) => r.spent !== 0 || r.invested !== 0 || r.isToday)
-    : snapshot.dailyRows;
-
-  const chartData = snapshot.dailyRows.map((r) => ({
-    day: String(r.dayNumber),
-    date: r.date,
-    spent: Math.max(0, r.spent),
-    balanceLeft: r.balanceLeft,
-    invested: r.invested,
-  }));
+  const chartData = useMemo(
+    () =>
+      snapshot.dailyRows.map((r) => ({
+        day: String(r.dayNumber),
+        date: r.date,
+        spent: Math.max(0, r.spent),
+        balanceLeft: r.balanceLeft,
+        invested: r.invested,
+      })),
+    [snapshot.dailyRows],
+  );
 
   const endingBalance =
     snapshot.dailyRows[snapshot.dailyRows.length - 1]?.balanceLeft ?? snapshot.savingsLeft;
@@ -78,15 +59,10 @@ export function TrackDailyTab({
         style={{ "--box-delay": "0ms" } as CSSProperties}
         className="frost-panel box-lens-open flex flex-col justify-between gap-3 border border-glass-edge sm:flex-row sm:items-center"
       >
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-medium text-foreground">
-            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <span>Daily Spending — {snapshot.monthLabel}</span>
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Balance Left = salary - cumulative spent - cumulative auto-investments. Click any day to inspect.
-          </p>
-        </div>
+        <h2 className="flex items-center gap-2 text-base font-medium text-foreground">
+          <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <span>Daily Spending — {snapshot.monthLabel}</span>
+        </h2>
 
         <div className="inline-flex self-start rounded-full border border-glass-edge bg-glass/60 p-1 sm:self-auto">
           <button
@@ -147,93 +123,11 @@ export function TrackDailyTab({
           </div>
         </div>
 
-        <div ref={chartContainerRef} className="h-[220px] w-full">
-          {chartMounted &&
-            (() => {
-              const chartElement = (
-                <ComposedChart
-                  width={chartWidth > 0 ? chartWidth : 640}
-                  height={220}
-                  data={chartData}
-                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="currentColor"
-                    strokeOpacity={0.1}
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fontSize: 10, fill: "currentColor", opacity: 0.7 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "currentColor", opacity: 0.7 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={54}
-                    tickFormatter={(v) => `${currencySymbol}${v}`}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const item = payload[0]?.payload as {
-                        date: string;
-                        spent: number;
-                        balanceLeft: number;
-                        invested: number;
-                      };
-                      return (
-                        <div className="glass rounded-2xl border border-glass-edge px-3 py-2 text-xs text-foreground shadow-xl">
-                          <p className="font-semibold tabular-nums">{item.date}</p>
-                          <p className="mt-1 tabular-nums">
-                            Spent: <strong>{formatCurrency(item.spent, currencySymbol)}</strong>
-                          </p>
-                          {item.invested > 0 && (
-                            <p className="tabular-nums text-emerald-700 dark:text-emerald-300">
-                              Invested: {formatCurrency(item.invested, currencySymbol)}
-                            </p>
-                          )}
-                          <p className="tabular-nums text-muted-foreground">
-                            Balance Left: {formatCurrency(item.balanceLeft, currencySymbol)}
-                          </p>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Bar
-                    dataKey="spent"
-                    fill="var(--color-chart-1)"
-                    radius={[6, 6, 2, 2]}
-                    maxBarSize={20}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="balanceLeft"
-                    stroke="var(--color-chart-2)"
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </ComposedChart>
-              );
-
-              return chartWidth > 0 ? (
-                chartElement
-              ) : (
-                <ResponsiveContainer
-                  width="100%"
-                  height={220}
-                  initialDimension={{ width: 640, height: 220 }}
-                >
-                  {chartElement}
-                </ResponsiveContainer>
-              );
-            })()}
-        </div>
+        <Suspense
+          fallback={<div className="h-[220px] w-full animate-pulse rounded-2xl bg-foreground/5" />}
+        >
+          <DailySpendChart data={chartData} currencySymbol={currencySymbol} />
+        </Suspense>
       </GlassCard>
 
       {/* Daily Ledger Table */}

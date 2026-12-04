@@ -31,7 +31,7 @@ export function animateLiquidExpand(
 
     if (reduce) {
       gsap.set(container, {
-        clearProps: "height,opacity,transform,filter,overflow",
+        clearProps: "height,opacity,transform,filter,overflow,pointerEvents",
       });
       if (options?.itemSelector) {
         gsap.set(container.querySelectorAll(options.itemSelector), {
@@ -41,7 +41,7 @@ export function animateLiquidExpand(
       return;
     }
 
-    gsap.set(container, { overflow: "hidden" });
+    gsap.set(container, { overflow: "hidden", pointerEvents: "auto" });
     gsap.fromTo(
       container,
       {
@@ -57,7 +57,7 @@ export function animateLiquidExpand(
         filter: "blur(0px)",
         duration,
         ease: "power3.out",
-        clearProps: "height,overflow,filter,transform",
+        clearProps: "height,overflow,filter,transform,pointerEvents",
       },
     );
 
@@ -91,7 +91,7 @@ export function animateLiquidExpand(
 export function animateLiquidCollapse(
   container: HTMLElement | null,
   onComplete: () => void,
-  duration = 0.24,
+  duration = 0.18,
 ): void {
   if (!container || prefersReducedMotion()) {
     onComplete();
@@ -99,7 +99,7 @@ export function animateLiquidCollapse(
   }
 
   gsap.killTweensOf(container);
-  gsap.set(container, { overflow: "hidden" });
+  gsap.set(container, { overflow: "hidden", pointerEvents: "none" });
   gsap.to(container, {
     height: 0,
     opacity: 0,

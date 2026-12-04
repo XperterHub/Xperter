@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   Calendar,
   CalendarDays,
@@ -90,15 +90,15 @@ export function TrackView() {
     setState(loadTrackState());
   }, []);
 
-  const updateState = (updater: (prev: TrackStoreState) => TrackStoreState) => {
+  const updateState = useCallback((updater: (prev: TrackStoreState) => TrackStoreState) => {
     setState((prev) => {
       const next = updater(prev);
       saveTrackState(next);
       return next;
     });
-  };
+  }, []);
 
-  const todayIso = getTodayIso();
+  const todayIso = useMemo(() => getTodayIso(), []);
   const snapshot = useMemo(
     () => computeTrackDashboard(state, todayIso),
     [state, todayIso],
@@ -400,21 +400,21 @@ export function TrackView() {
                 05 — Track
               </span>
               <span className="hidden h-3 w-px bg-glass-edge sm:inline-block" aria-hidden="true" />
-              <span suppressHydrationWarning className="text-xs text-muted-foreground">
-                Today is {formatReadableDate(todayIso)}
+              <span suppressHydrationWarning className="text-xs tabular-nums text-muted-foreground">
+                {formatReadableDate(todayIso)}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-light tracking-[-0.03em] text-foreground sm:text-3xl">
                 Track
               </h1>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Viewing{" "}
-                <strong data-testid="track-active-month" className="font-medium text-foreground">
-                  {snapshot.monthLabel}
-                </strong>
-              </p>
+              <span
+                data-testid="track-active-month"
+                className="glass rounded-full border border-glass-edge px-3 py-0.5 text-xs font-medium text-foreground"
+              >
+                {snapshot.monthLabel}
+              </span>
             </div>
 
             {/* Live Cash-Flow Summary Pills */}
@@ -482,12 +482,7 @@ export function TrackView() {
                 </PopoverTrigger>
                 <PopoverContent align="end" sideOffset={8} className="w-72 p-4">
                   <div className="space-y-3">
-                    <div>
-                      <h3 className="text-xs font-semibold text-foreground">Jump to Month or Date</h3>
-                      <p className="text-[11px] text-muted-foreground">
-                        Defaults to today; pick any date to inspect past or planned months.
-                      </p>
-                    </div>
+                    <h3 className="text-xs font-semibold text-foreground">Jump to Month or Date</h3>
                     <div>
                       <label htmlFor="track-view-date" className="mb-1 block text-[11px] font-medium text-muted-foreground">
                         Anchor Date
