@@ -9,7 +9,6 @@ import {
   ExternalLink,
   FileText,
   FolderOpen,
-  HardDrive,
   Mail,
   Pencil,
   RefreshCw,
@@ -107,6 +106,8 @@ function CloudupPage() {
   const inlineFileInputRef = useRef<HTMLInputElement>(null);
   const queueCardRef = useRef<HTMLDivElement>(null);
   const trackedStageRef = useRef<HTMLDivElement>(null);
+  const syncPillWrapRef = useRef<HTMLDivElement>(null);
+  const prevDriveConnectedRef = useRef<boolean>(driveConnected);
 
   // Real Storage Quota Fetcher
   const loadRealDriveQuota = useCallback(async (token?: string) => {
@@ -422,6 +423,18 @@ function CloudupPage() {
     }
   }, [trackedCategoryFilter]);
 
+  useEffect(() => {
+    if (prevDriveConnectedRef.current !== driveConnected) {
+      prevDriveConnectedRef.current = driveConnected;
+      if (syncPillWrapRef.current) {
+        animateLiquidModeSwap(syncPillWrapRef.current, {
+          duration: 0.32,
+          direction: driveConnected ? 1 : -1,
+        });
+      }
+    }
+  }, [driveConnected]);
+
   return (
     <div
       data-testid="cloudup-page-root"
@@ -518,31 +531,47 @@ function CloudupPage() {
 
             {/* Right: Primary Sync / Connected + Rename (No duplicate Browse button) */}
             <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
-              {!driveConnected ? (
-                <button
-                  type="button"
-                  onClick={handleConnectGoogleDrive}
-                  disabled={syncingDrive}
-                  data-testid="connect-google-drive-btn"
-                  title="Connect your Google Drive account"
-                  className="btn-ink liquid-press settings-trigger-btn flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-sm cursor-pointer"
-                >
-                  <HardDrive className={`h-3.5 w-3.5 ${syncingDrive ? "animate-spin" : ""}`} />
-                  <span>{syncingDrive ? "Connecting…" : "Sync"}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void loadRealDriveQuota()}
-                  disabled={quotaLoading}
-                  data-testid="drive-connected-indicator"
-                  title="Google Drive connected — click to refresh quota"
-                  className="liquid-press settings-trigger-btn inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 shadow-sm cursor-pointer transition-colors"
-                >
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span>Connected</span>
-                </button>
-              )}
+              <div ref={syncPillWrapRef} className="inline-flex">
+                {!driveConnected ? (
+                  <button
+                    type="button"
+                    onClick={handleConnectGoogleDrive}
+                    disabled={syncingDrive}
+                    data-syncing={syncingDrive ? "true" : "false"}
+                    data-testid="connect-google-drive-btn"
+                    title="Connect your Google Drive account"
+                    className="btn-ink liquid-press sync-pill-btn settings-trigger-btn flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-sm cursor-pointer disabled:cursor-wait"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        syncingDrive ? "sync-orbit-active" : "sync-arrow-icon"
+                      }`}
+                    />
+                    <span>{syncingDrive ? "Syncing…" : "Sync"}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void loadRealDriveQuota()}
+                    disabled={quotaLoading}
+                    data-syncing={quotaLoading ? "true" : "false"}
+                    data-testid="drive-connected-indicator"
+                    title="Google Drive connected — click to refresh quota"
+                    className="liquid-press sync-pill-btn settings-trigger-btn inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 shadow-sm cursor-pointer transition-colors"
+                  >
+                    <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                      <span className="sync-halo-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    </span>
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        quotaLoading ? "sync-orbit-active" : "sync-arrow-icon"
+                      }`}
+                    />
+                    <span>{quotaLoading ? "Syncing…" : "Connected"}</span>
+                  </button>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -594,9 +623,13 @@ function CloudupPage() {
                       disabled={quotaLoading}
                       title="Refresh storage quota from Google Drive"
                       aria-label="Refresh storage quota"
-                      className="glass liquid-press settings-trigger-btn inline-flex h-8 w-8 items-center justify-center rounded-full border border-glass-edge text-foreground hover:bg-glass-strong cursor-pointer disabled:opacity-50"
+                      className="glass liquid-press sync-pill-btn settings-trigger-btn inline-flex h-8 w-8 items-center justify-center rounded-full border border-glass-edge text-foreground hover:bg-glass-strong cursor-pointer disabled:opacity-50"
                     >
-                      <RefreshCw className={`h-3.5 w-3.5 text-muted-foreground ${quotaLoading ? "animate-spin" : ""}`} />
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 text-muted-foreground ${
+                          quotaLoading ? "sync-orbit-active" : "sync-arrow-icon"
+                        }`}
+                      />
                     </button>
                   </div>
                 ) : (
@@ -723,11 +756,16 @@ function CloudupPage() {
               </div>
 
               <span className="flex items-center gap-1.5 font-medium tabular-nums">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    driveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/40"
-                  }`}
-                />
+                <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                  {driveConnected && (
+                    <span className="sync-halo-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
+                  )}
+                  <span
+                    className={`relative h-2 w-2 rounded-full ${
+                      driveConnected ? "bg-emerald-400" : "bg-muted-foreground/40"
+                    }`}
+                  />
+                </span>
                 <span>{driveConnected ? "Sync Active" : "Offline"}</span>
               </span>
             </div>
@@ -821,7 +859,7 @@ function CloudupPage() {
                     >
                       {uploadingCloudFile ? (
                         <>
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                          <RefreshCw className="h-3.5 w-3.5 sync-orbit-active" />
                           <span>Uploading ({cloudUploadProgress}%)</span>
                         </>
                       ) : (

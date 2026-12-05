@@ -62,7 +62,10 @@ describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
     const root = screen.getByTestId("cloudup-page-root");
     expect(root).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Cloud Uploading" })).toBeInTheDocument();
-    expect(screen.getByTestId("connect-google-drive-btn")).toBeInTheDocument();
+    const syncBtn = screen.getByTestId("connect-google-drive-btn");
+    expect(syncBtn).toBeInTheDocument();
+    expect(syncBtn.className).toContain("sync-pill-btn");
+    expect(syncBtn.querySelector(".sync-arrow-icon")).not.toBeNull();
     expect(screen.getByTestId("rename-cloud-folder-btn")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Storage Quota" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Tracked Files" })).toBeInTheDocument();
