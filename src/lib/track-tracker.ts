@@ -1359,6 +1359,9 @@ export function saveTrackState(state: TrackStoreState, uid?: string | null): voi
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(getTrackStorageKey(uid), JSON.stringify(state));
+    if (typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent("xperter-track-updated"));
+    }
   } catch {
     // Ignore storage quota errors
   }

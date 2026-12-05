@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Briefcase,
   Camera,
   Check,
   Copy,
   Mail,
   MessageSquare,
   Pencil,
+  Phone,
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +25,12 @@ import {
   checkUsernameRenameEligibility,
   recordUsernameRename,
 } from "@/lib/username-id";
-import { loadVaultDocuments, saveVaultDocuments } from "@/lib/google-drive-vault";
+import {
+  loadPersonalDetails,
+  loadVaultDocuments,
+  savePersonalDetails,
+  saveVaultDocuments,
+} from "@/lib/google-drive-vault";
 
 export function computeRealUserStats(uid: string) {
   if (typeof window === "undefined") {
@@ -131,6 +138,15 @@ export function ProfileCard({ className = "" }: { className?: string }) {
     }
     return "";
   });
+  const initialDetails = useMemo(
+    () => loadPersonalDetails(effectiveUid, currentDisplayName, currentEmail),
+    [effectiveUid, currentDisplayName, currentEmail],
+  );
+  const [editMobile, setEditMobile] = useState(initialDetails.mobileNumber);
+  const [editPersonalEmail, setEditPersonalEmail] = useState(
+    initialDetails.personalEmail || currentEmail,
+  );
+  const [editWorkEmail, setEditWorkEmail] = useState(initialDetails.workEmail);
   const [availability, setAvailability] = useState<UsernameAvailabilityStatus | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -155,6 +171,20 @@ export function ProfileCard({ className = "" }: { className?: string }) {
       );
     }
   }, [user?.uid, user?.name, user?.lumenId, user?.photoURL, user?.about]);
+
+  useEffect(() => {
+    const syncContactDetails = () => {
+      const latest = loadPersonalDetails(effectiveUid, currentDisplayName, currentEmail);
+      setEditMobile(latest.mobileNumber);
+      setEditPersonalEmail(latest.personalEmail || currentEmail);
+      setEditWorkEmail(latest.workEmail);
+    };
+    syncContactDetails();
+    window.addEventListener("xperter-master-profile-updated", syncContactDetails);
+    return () => {
+      window.removeEventListener("xperter-master-profile-updated", syncContactDetails);
+    };
+  }, [effectiveUid, currentDisplayName, currentEmail]);
 
   const handleAvatarFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -220,7 +250,7 @@ export function ProfileCard({ className = "" }: { className?: string }) {
       }
 
       // Automatically update all stored vault document filenames to match the new `<username>_doc` prefix
-      const currentVaultDocs = loadVaultDocuments(effectiveUid);
+      const currentVaultDocs = loadVaultDocuments(effectiveUid, check.normalized);
       const updatedDocs = currentVaultDocs.map((item) => {
         const renamed = formatVaultDocumentFileName(
           check.normalized,
@@ -236,6 +266,16 @@ export function ProfileCard({ className = "" }: { className?: string }) {
         };
       });
       saveVaultDocuments(effectiveUid, updatedDocs);
+
+      // Persist contact links into the shared Master Personal Store (connects Vault, Track, Cloudup)
+      const currentDetails = loadPersonalDetails(effectiveUid, cleanName, currentEmail);
+      savePersonalDetails(effectiveUid, {
+        ...currentDetails,
+        fullName: currentDetails.fullName || cleanName,
+        mobileNumber: editMobile.trim(),
+        personalEmail: editPersonalEmail.trim() || currentEmail,
+        workEmail: editWorkEmail.trim(),
+      });
 
       toast.success(`Profile updated · ID: ${check.normalized}`);
       setIsEditingProfile(false);
@@ -340,9 +380,8 @@ export function ProfileCard({ className = "" }: { className?: string }) {
 
       {/* Form / Details Section */}
       {isEditingProfile ? (
-        /* WhatsApp-Style Form Fields (Edit mode) */
         <form onSubmit={handleSaveProfile} className="space-y-4 pt-1">
-          <div className="space-y-3.5 rounded-2xl border border-glass-edge bg-glass/30 p-4">
+          <div className="space-y-3 rounded-2xl border border-glass-edge bg-glass/30 p-4">
             {/* Name Field */}
             <div className="space-y-1">
               <label
@@ -350,7 +389,7 @@ export function ProfileCard({ className = "" }: { className?: string }) {
                 className="flex items-center gap-1.5 text-xs font-medium text-foreground"
               >
                 <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Name</span>
+                <span>Display Name</span>
               </label>
               <div className="relative">
                 <input
@@ -359,14 +398,89 @@ export function ProfileCard({ className = "" }: { className?: string }) {
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  placeholder="Your full display name"
+                  placeholder="Full display name"
                   className="glass-input h-10 w-full rounded-xl pl-3.5 pr-9 text-xs outline-none focus:ring-1 focus:ring-primary/40 font-sans"
                 />
                 <Pencil className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
               </div>
-              <p className="text-[11px] text-muted-foreground">
-                This name will be visible to your contacts and team members.
-              </p>
+            </div>
+
+            {/* Username ID Field */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span>Username ID</span>
+                <span className="tabular-nums font-medium">
+                  {renameEligibility.renamesRemaining}/{renameEligibility.totalAllowed} left
+                </span>
+              </div>
+              <UniqueUsernameField
+                value={editUsername}
+                onChange={setEditUsername}
+                currentUid={effectiveUid}
+                seedHint={editName || currentEmail.split("@")[0] || "lumen"}
+                onAvailabilityChange={setAvailability}
+                compact
+              />
+            </div>
+
+            {/* Mobile Number */}
+            <div className="space-y-1">
+              <label
+                htmlFor="profile-mobile-number"
+                className="flex items-center gap-1.5 text-xs font-medium text-foreground"
+              >
+                <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Mobile Number</span>
+              </label>
+              <input
+                id="profile-mobile-number"
+                data-testid="profile-mobile-input"
+                type="tel"
+                value={editMobile}
+                onChange={(e) => setEditMobile(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="glass-input h-10 w-full rounded-xl px-3.5 text-xs outline-none focus:ring-1 focus:ring-primary/40 font-sans tabular-nums"
+              />
+            </div>
+
+            {/* Personal Email & Work Email */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label
+                  htmlFor="profile-personal-email"
+                  className="flex items-center gap-1.5 text-xs font-medium text-foreground"
+                >
+                  <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Personal Email</span>
+                </label>
+                <input
+                  id="profile-personal-email"
+                  data-testid="profile-personal-email-input"
+                  type="email"
+                  value={editPersonalEmail}
+                  onChange={(e) => setEditPersonalEmail(e.target.value)}
+                  placeholder="personal@mail.com"
+                  className="glass-input h-10 w-full rounded-xl px-3.5 text-xs outline-none focus:ring-1 focus:ring-primary/40 font-sans"
+                />
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor="profile-work-email"
+                  className="flex items-center gap-1.5 text-xs font-medium text-foreground"
+                >
+                  <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Work Email</span>
+                </label>
+                <input
+                  id="profile-work-email"
+                  data-testid="profile-work-email-input"
+                  type="email"
+                  value={editWorkEmail}
+                  onChange={(e) => setEditWorkEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="glass-input h-10 w-full rounded-xl px-3.5 text-xs outline-none focus:ring-1 focus:ring-primary/40 font-sans"
+                />
+              </div>
             </div>
 
             {/* About Field */}
@@ -378,87 +492,24 @@ export function ProfileCard({ className = "" }: { className?: string }) {
                 <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>About</span>
               </label>
-              <div className="relative">
-                <input
-                  id="profile-about"
-                  data-testid="profile-about-input"
-                  type="text"
-                  value={editAbout}
-                  onChange={(e) => setEditAbout(e.target.value)}
-                  placeholder="e.g. 🌊 Be CLaSsIc"
-                  className="glass-input h-10 w-full rounded-xl pl-3.5 pr-9 text-xs outline-none focus:ring-1 focus:ring-primary/40 font-sans"
-                />
-                <Pencil className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Your personal status and bio description.
-              </p>
-            </div>
-
-            {/* Username ID Field */}
-            <div className="space-y-1 pt-1">
-              <UniqueUsernameField
-                value={editUsername}
-                onChange={setEditUsername}
-                currentUid={effectiveUid}
-                seedHint={editName || currentEmail.split("@")[0] || "lumen"}
-                onAvailabilityChange={setAvailability}
-                compact
+              <input
+                id="profile-about"
+                data-testid="profile-about-input"
+                type="text"
+                value={editAbout}
+                onChange={(e) => setEditAbout(e.target.value)}
+                placeholder="Short status"
+                className="glass-input h-10 w-full rounded-xl px-3.5 text-xs outline-none focus:ring-1 focus:ring-primary/40 font-sans"
               />
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5 pt-1">
-                <span>
-                  Renames remaining:{" "}
-                  <strong
-                    className={
-                      renameEligibility.renamesRemaining === 0
-                        ? "font-semibold text-rose-500"
-                        : "font-semibold text-emerald-500"
-                    }
-                  >
-                    {renameEligibility.renamesRemaining} of {renameEligibility.totalAllowed}
-                  </strong>{" "}
-                  (2-week period)
-                </span>
-                {renameEligibility.daysUntilNextReset && renameEligibility.renamesRemaining < 3 && (
-                  <span className="text-[10px] font-medium text-muted-foreground">
-                    Resets in {renameEligibility.daysUntilNextReset}d
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Account Email */}
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-glass-edge bg-glass/40 px-3.5 py-2.5 text-xs">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <span className="block text-[11px] text-muted-foreground">Account Email</span>
-                  <span className="block truncate text-xs font-medium text-foreground">
-                    {currentEmail}
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(currentEmail);
-                  toast.success("Email copied to clipboard");
-                }}
-                title="Copy email"
-                className="glass-pill liquid-press shrink-0 rounded-full p-1.5 text-muted-foreground hover:text-foreground"
-              >
-                <Copy className="h-3.5 w-3.5" />
-              </button>
             </div>
           </div>
 
-          {/* Save Button */}
           <div className="flex items-center gap-2">
             <button
               type="submit"
               data-testid="save-profile-btn"
               disabled={savingProfile || availability?.available === false}
-              className="btn-ink liquid-press flex h-10 flex-1 items-center justify-center gap-2 rounded-full text-xs font-semibold disabled:opacity-50 shadow-md"
+              className="btn-ink liquid-press flex h-10 flex-1 items-center justify-center gap-2 rounded-full text-xs font-semibold disabled:opacity-50 shadow-md cursor-pointer"
             >
               <Check className="h-4 w-4" />
               <span>{savingProfile ? "Saving…" : "Save Changes"}</span>
@@ -466,50 +517,96 @@ export function ProfileCard({ className = "" }: { className?: string }) {
             <button
               type="button"
               onClick={() => setIsEditingProfile(false)}
-              className="glass-pill liquid-press rounded-full px-5 h-10 text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="glass-pill liquid-press rounded-full px-5 h-10 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Cancel
             </button>
           </div>
         </form>
       ) : (
-        /* View Mode: Clean identity summary cards & Edit button */
+        /* View Mode: Clean identity & contact rows */
         <div className="space-y-4 pt-1">
-          <div className="space-y-2.5 rounded-2xl border border-glass-edge bg-glass/30 p-4">
-            <div className="flex items-center justify-between border-b border-glass-edge/50 pb-2.5 text-xs">
-              <div>
-                <span className="text-muted-foreground">Username ID</span>
-                <div className="text-[10px] text-muted-foreground">
-                  {renameEligibility.renamesRemaining} of {renameEligibility.totalAllowed} renames left (2w)
-                </div>
-              </div>
+          <div className="divide-y divide-glass-edge/50 rounded-2xl border border-glass-edge bg-glass/30 px-4">
+            <div className="flex items-center justify-between py-2.5 text-xs">
+              <span className="text-muted-foreground">Username ID</span>
               <span className="font-medium text-foreground">@{editUsername || currentUsername}</span>
             </div>
-            <div className="flex items-center justify-between gap-3 text-xs pt-0.5">
-              <span className="shrink-0 text-muted-foreground">Account Email</span>
+
+            <div className="flex items-center justify-between gap-3 py-2.5 text-xs">
+              <span className="shrink-0 text-muted-foreground">Mobile</span>
               <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-medium text-foreground">{currentEmail}</span>
+                <span className="truncate font-medium tabular-nums text-foreground">
+                  {editMobile || "—"}
+                </span>
+                {editMobile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(editMobile);
+                      toast.success("Mobile copied");
+                    }}
+                    aria-label="Copy mobile number"
+                    className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-2.5 text-xs">
+              <span className="shrink-0 text-muted-foreground">Personal Mail</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-medium text-foreground">
+                  {editPersonalEmail || currentEmail}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard?.writeText(currentEmail);
-                    toast.success("Email copied to clipboard");
+                    navigator.clipboard?.writeText(editPersonalEmail || currentEmail);
+                    toast.success("Email copied");
                   }}
-                  title="Copy email"
-                  aria-label="Copy email address"
-                  className="shrink-0 text-muted-foreground hover:text-foreground"
+                  aria-label="Copy personal email"
+                  className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
+
+            <div className="flex items-center justify-between gap-3 py-2.5 text-xs">
+              <span className="shrink-0 text-muted-foreground">Work Mail</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-medium text-foreground">
+                  {editWorkEmail || "—"}
+                </span>
+                {editWorkEmail && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(editWorkEmail);
+                      toast.success("Work email copied");
+                    }}
+                    aria-label="Copy work email"
+                    className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-2.5 text-xs">
+              <span className="shrink-0 text-muted-foreground">Account Login</span>
+              <span className="truncate font-medium text-foreground">{currentEmail}</span>
+            </div>
           </div>
 
-          {/* Instagram-style Edit Profile Pill Button */}
           <button
             type="button"
             onClick={() => setIsEditingProfile(true)}
-            className="btn-ink liquid-press flex h-9.5 w-full items-center justify-center gap-2 rounded-full text-xs font-semibold shadow-sm"
+            data-testid="edit-profile-btn"
+            className="btn-ink liquid-press flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-xs font-semibold shadow-sm"
           >
             <Pencil className="h-3.5 w-3.5" />
             <span>Edit Profile</span>

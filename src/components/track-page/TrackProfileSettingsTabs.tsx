@@ -194,187 +194,182 @@ export function TrackSettingsTab({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Top Row: Monthly Income + Compact Currency Bar & Ledger Data */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Monthly Income Card */}
-        <GlassCard
-          variant="panel"
-          padding="md"
-          style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between space-y-4 border border-glass-edge lg:col-span-7"
-        >
-          <div className="flex items-center gap-2.5 border-b border-glass-edge pb-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-              <Wallet className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h2 className="text-base font-medium text-foreground">Monthly Income</h2>
+    <div className="space-y-5">
+      {/* Monthly Income Card */}
+      <GlassCard
+        variant="panel"
+        padding="md"
+        style={{ "--box-delay": "70ms" } as CSSProperties}
+        className="frost-panel box-lens-open flex flex-col justify-between space-y-4 border border-glass-edge p-5"
+      >
+        <div className="flex items-center gap-2.5 border-b border-glass-edge/60 pb-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h2 className="text-base font-medium text-foreground">Monthly Income</h2>
+        </div>
+
+        <form onSubmit={handleSaveSalary} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="prof-salary"
+                className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+              >
+                <span>Monthly Salary ({settings.currencySymbol})</span>
+              </label>
+              <NumericInput
+                id="prof-salary"
+                min={-1000000000}
+                value={salaryDraft}
+                ariaInvalid={Boolean(salaryError)}
+                onValueChange={(nextVal) => {
+                  setSalaryError(null);
+                  setSalaryDraft(nextVal);
+                  salaryDraftRef.current = nextVal;
+                  salaryDirtyRef.current = true;
+                }}
+                className="glass-input h-10 rounded-xl border-glass-edge text-sm font-semibold tabular-nums"
+              />
+            </div>
+
+            <div className="glass flex flex-col justify-center rounded-xl border border-glass-edge px-3.5 py-2">
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Calculator className="h-3 w-3" aria-hidden="true" />
+                Annual Take-Home
+              </span>
+              <p
+                data-testid="profile-annual-salary"
+                className="text-base font-semibold tabular-nums text-foreground"
+              >
+                {formatCurrency(annualSalary, settings.currencySymbol)}
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleSaveSalary} className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="prof-salary"
-                  className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-                >
-                  <span>Monthly Salary ({settings.currencySymbol})</span>
-                </label>
-                <NumericInput
-                  id="prof-salary"
-                  min={-1000000000}
-                  value={salaryDraft}
-                  ariaInvalid={Boolean(salaryError)}
-                  onValueChange={(nextVal) => {
-                    setSalaryError(null);
-                    setSalaryDraft(nextVal);
-                    salaryDraftRef.current = nextVal;
-                    salaryDirtyRef.current = true;
-                  }}
-                  className="glass-input h-10 rounded-xl border-glass-edge text-sm font-semibold tabular-nums"
-                />
-              </div>
+          {salaryError && (
+            <p className="text-[11px] text-rose-600 dark:text-rose-400">{salaryError}</p>
+          )}
 
-              <div className="glass flex flex-col justify-center rounded-xl border border-glass-edge px-3.5 py-2">
-                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Calculator className="h-3 w-3" aria-hidden="true" />
-                  Annual Take-Home
-                </span>
-                <p
-                  data-testid="profile-annual-salary"
-                  className="text-base font-semibold tabular-nums text-foreground"
-                >
-                  {formatCurrency(annualSalary, settings.currencySymbol)}
-                </p>
-              </div>
-            </div>
-
-            {salaryError && (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400">{salaryError}</p>
-            )}
-
-            <div className="flex justify-end pt-1">
-              <Button
-                type="submit"
-                data-testid="save-profile-btn"
-                size="sm"
-                className="btn-ink settings-trigger-btn h-8 gap-1.5 rounded-full px-4 text-xs font-semibold"
-              >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Save Income</span>
-              </Button>
-            </div>
-          </form>
-        </GlassCard>
-
-        {/* Compact Currency Bar & Ledger Data Management */}
-        <GlassCard
-          variant="panel"
-          padding="md"
-          style={{ "--box-delay": "50ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between space-y-4 border border-glass-edge lg:col-span-5"
-        >
-          {/* Compact Currency Bar */}
-          <div className="glass flex items-center justify-between gap-3 rounded-2xl border border-glass-edge px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <Coins className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="text-xs font-medium text-foreground">Currency</span>
-            </div>
-            <div
-              role="radiogroup"
-              aria-label="Currency symbol"
-              className="inline-flex items-center rounded-full border border-glass-edge bg-glass/70 p-0.5"
+          <div className="flex justify-end pt-1">
+            <Button
+              type="submit"
+              data-testid="save-income-btn"
+              size="sm"
+              className="btn-ink settings-trigger-btn h-8 gap-1.5 rounded-full px-4 text-xs font-semibold"
             >
-              {CURRENCY_OPTIONS.map((sym) => {
-                const selected = settings.currencySymbol === sym;
-                return (
-                  <button
-                    key={sym}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => {
-                      triggerSettingsHaptic(true);
-                      playSettingsLiquidSound(true);
-                      onSaveSettings({ ...settings, currencySymbol: sym });
-                    }}
-                    className={`liquid-press h-7 min-w-8 cursor-pointer rounded-full px-2.5 text-xs font-semibold transition-all ${
-                      selected
-                        ? "btn-ink shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {sym}
-                  </button>
-                );
-              })}
-            </div>
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Save Income</span>
+            </Button>
           </div>
+        </form>
+      </GlassCard>
 
-          {/* CSV Import / Export / Reset */}
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              <FolderSync className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <h2 className="text-xs font-medium text-foreground">
-                Spreadsheet Portability &amp; Reset
-              </h2>
-            </div>
-            <input
-              ref={csvInputRef}
-              type="file"
-              accept=".csv,text/csv"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) onImportCsvFile(file);
-                e.currentTarget.value = "";
-              }}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onExportCsv}
-                className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Export CSV</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => csvInputRef.current?.click()}
-                className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Import CSV</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onRequestRestoreSample}
-                className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Restore Sample</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onRequestClearAll}
-                className="settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-3 text-xs text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Start Blank</span>
-              </Button>
-            </div>
+      {/* Currency & Ledger Data Management */}
+      <GlassCard
+        variant="panel"
+        padding="md"
+        style={{ "--box-delay": "110ms" } as CSSProperties}
+        className="frost-panel box-lens-open flex flex-col justify-between space-y-4 border border-glass-edge p-5"
+      >
+        <div className="glass flex items-center justify-between gap-3 rounded-2xl border border-glass-edge px-3.5 py-2.5">
+          <div className="flex items-center gap-2">
+            <Coins className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="text-xs font-medium text-foreground">Currency</span>
           </div>
-        </GlassCard>
-      </div>
+          <div
+            role="radiogroup"
+            aria-label="Currency symbol"
+            className="inline-flex items-center rounded-full border border-glass-edge bg-glass/70 p-0.5"
+          >
+            {CURRENCY_OPTIONS.map((sym) => {
+              const selected = settings.currencySymbol === sym;
+              return (
+                <button
+                  key={sym}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    triggerSettingsHaptic(true);
+                    playSettingsLiquidSound(true);
+                    onSaveSettings({ ...settings, currencySymbol: sym });
+                  }}
+                  className={`liquid-press h-7 min-w-8 cursor-pointer rounded-full px-2.5 text-xs font-semibold transition-all ${
+                    selected
+                      ? "btn-ink shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {sym}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2">
+            <FolderSync className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <h2 className="text-xs font-medium text-foreground">
+              Spreadsheet Portability &amp; Reset
+            </h2>
+          </div>
+          <input
+            ref={csvInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImportCsvFile(file);
+              e.currentTarget.value = "";
+            }}
+          />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onExportCsv}
+              className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => csvInputRef.current?.click()}
+              className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Import CSV</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onRequestRestoreSample}
+              className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Restore Sample</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onRequestClearAll}
+              className="settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-3 text-xs text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Start Blank</span>
+            </Button>
+          </div>
+        </div>
+      </GlassCard>
     </div>
   );
 }

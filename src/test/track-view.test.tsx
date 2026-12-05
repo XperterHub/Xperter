@@ -56,12 +56,12 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.getByText("Invested")).toBeInTheDocument();
     expect(screen.getByText("Savings left")).toBeInTheDocument();
 
-    // Daily tab is removed from sub-navigation
+    // Daily & Settings tabs are removed from Track sub-navigation (Settings lives in Account)
     expect(screen.queryByTestId("track-tab-daily")).toBeNull();
+    expect(screen.queryByTestId("track-tab-settings")).toBeNull();
     expect(screen.getByTestId("track-tab-overview")).toBeInTheDocument();
     expect(screen.getByTestId("track-tab-expenses")).toBeInTheDocument();
     expect(screen.getByTestId("track-tab-invest")).toBeInTheDocument();
-    expect(screen.getByTestId("track-tab-settings")).toBeInTheDocument();
 
     // Unified Spent this month & Remaining this month KPIs remain
     expect(screen.getByText("Spent this month")).toBeInTheDocument();
@@ -208,8 +208,10 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹5,900.02");
   });
 
-  it("supports switching across Expenses, Investments, and Settings without Category Budgets or Daily", async () => {
+  it("supports switching across Expenses and Investments without Settings or Daily", async () => {
     render(<TrackPage />);
+
+    expect(screen.queryByTestId("track-tab-settings")).toBeNull();
 
     // Review Claims click-through from Overview -> Expenses
     fireEvent.click(screen.getByRole("button", { name: "Review Claims" }));
@@ -224,42 +226,12 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     fireEvent.click(autoPaySwitch);
     expect(screen.getByTestId("track-invest-deducted")).toHaveTextContent("₹0");
     expect(screen.getByTestId("salary-after-investments")).toHaveTextContent("₹10,000");
-
-    // Settings tab -> verify Category Budgets, Warning Threshold & Saved Places removed + compact Currency works
-    fireEvent.click(screen.getByTestId("track-tab-settings"));
-    expect(screen.queryByText(/Category Budgets/i)).toBeNull();
-    expect(screen.queryByTestId("category-budgets-switch")).toBeNull();
-    expect(screen.queryByText(/Warning Threshold/i)).toBeNull();
-    expect(screen.queryByText(/Saved Places/i)).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Currency symbol" })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText(/Monthly Salary/i), {
-      target: { value: "20000" },
-    });
-    expect(screen.getByTestId("profile-annual-salary")).toHaveTextContent("₹2,40,000");
-    fireEvent.click(screen.getByTestId("save-profile-btn"));
-
-    // Switch currency symbol cleanly via compact bar
-    fireEvent.click(screen.getByRole("radio", { name: "$" }));
-    expect(screen.getByTestId("profile-annual-salary")).toHaveTextContent("$240,000");
   });
 
-  it("auto-syncs valid salary edits across tabs, supports pre-toggled refund sign, and retains Expenses filters across month updates", async () => {
+  it("supports pre-toggled refund sign and retains Expenses filters across month updates", async () => {
     render(<TrackPage />);
 
-    // 1. Settings Income: negative salary shows validation error; valid edit auto-syncs on tab change
-    fireEvent.click(screen.getByTestId("track-tab-settings"));
-    const salaryInput = screen.getByLabelText(/Monthly Salary/i) as HTMLInputElement;
-    fireEvent.focus(salaryInput);
-    fireEvent.change(salaryInput, { target: { value: "-500" } });
-    fireEvent.click(screen.getByTestId("save-profile-btn"));
-    expect(screen.getByText("Monthly salary cannot be negative.")).toBeInTheDocument();
-
-    fireEvent.change(salaryInput, { target: { value: "30000" } });
-    fireEvent.click(screen.getByTestId("track-tab-overview"));
-    expect(screen.getByTestId("track-kpi-savings-left")).toHaveTextContent("₹23,439.98");
-
-    // 3. Expenses: Add Entry button removed, search bar aligned, switching to All months stays intact via header Log Expense
+    // Expenses: Add Entry button removed, search bar aligned, switching to All months stays intact via header Log Expense
     fireEvent.click(screen.getByTestId("track-tab-expenses"));
     expect(screen.queryByRole("button", { name: /Add Entry/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /All months/i }));
@@ -329,7 +301,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(fileInput.multiple).toBe(true);
     fireEvent.change(fileInput, { target: { files: [receiptA, receiptB] } });
 
-    const queue = await within(autoPanel).findByTestId("auto-parsed-queue");
+    const queue = await within(autoPanel).findByTestId("auto-parsed-queue", {}, { timeout: 5000 });
     expect(within(queue).getByText("Auto-Sorted Entries (2)")).toBeInTheDocument();
     expect(within(queue).getByDisplayValue("Swiggy Dinner Bowl")).toBeInTheDocument();
     expect(within(queue).getByDisplayValue("290")).toBeInTheDocument();

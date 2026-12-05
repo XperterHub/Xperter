@@ -18,7 +18,6 @@ import {
   PiggyBank,
   Plus,
   Receipt,
-  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { GlassCard } from "@/components/GlassCard";
@@ -31,13 +30,10 @@ import {
 } from "@/components/SettingsControl";
 import {
   computeTrackDashboard,
-  createBlankTrackState,
   createDefaultTrackState,
-  exportExpensesToCsv,
   formatCurrency,
   formatReadableDate,
   getTodayIso,
-  importExpensesFromCsv,
   loadTrackState,
   parseIsoDate,
   saveTrackState,
@@ -45,14 +41,11 @@ import {
   type ClaimStatus,
   type TrackExpense,
   type TrackInvestment,
-  type TrackProfile,
-  type TrackSettings,
   type TrackStoreState,
 } from "@/lib/track-tracker";
 import { TrackOverviewTab, type TrackTabKey } from "./TrackOverviewTab";
 import { TrackExpensesTab, type ClaimFilterOption } from "./TrackExpensesTab";
 import { TrackInvestmentsTab } from "./TrackInvestmentsTab";
-import { TrackSettingsTab } from "./TrackProfileSettingsTabs";
 import {
   getTrackDriveStatus,
   syncExpensesLedgerToTrackDrive,
@@ -69,7 +62,6 @@ const TRACK_TABS: { key: TrackTabKey; label: string; icon: typeof LayoutDashboar
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "expenses", label: "Expenses", icon: Receipt },
   { key: "investments", label: "Investments", icon: PiggyBank },
-  { key: "settings", label: "Settings", icon: SlidersHorizontal },
 ];
 
 export function TrackView() {
@@ -98,12 +90,21 @@ export function TrackView() {
   const [pendingDeleteExpense, setPendingDeleteExpense] = useState<TrackExpense | null>(null);
   const [pendingDeleteInvestment, setPendingDeleteInvestment] =
     useState<TrackInvestment | null>(null);
-  const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
-  const [confirmBlankOpen, setConfirmBlankOpen] = useState(false);
 
-  // Hydrate standalone Track state on mount
+  // Hydrate standalone Track state on mount & when Account updates settings
   useEffect(() => {
-    setState(loadTrackState());
+    const syncState = () => {
+      const next = loadTrackState();
+      stateRef.current = next;
+      setState(next);
+    };
+    syncState();
+    window.addEventListener("xperter-track-updated", syncState);
+    window.addEventListener("storage", syncState);
+    return () => {
+      window.removeEventListener("xperter-track-updated", syncState);
+      window.removeEventListener("storage", syncState);
+    };
   }, []);
 
   const updateState = useCallback((updater: (prev: TrackStoreState) => TrackStoreState) => {
@@ -422,85 +423,6 @@ export function TrackView() {
   };
 
   // Profile & Settings actions
-  const handleSaveProfile = (nextProfile: TrackProfile, silent = false) => {
-    updateState((prev) => ({
-      ...prev,
-      profile: nextProfile,
-    }));
-    if (!silent) {
-      toast.success("Income settings saved");
-    }
-  };
-
-  const handleSaveSettings = (nextSettings: TrackSettings) => {
-    updateState((prev) => ({
-      ...prev,
-      settings: nextSettings,
-    }));
-  };
-
-  // CSV Export / Import
-  const handleExportCsv = () => {
-    const csv = exportExpensesToCsv(state.expenses);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `xperter-track-expenses-${snapshot.year}-${String(snapshot.month).padStart(2, "0")}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast.success(`Exported ${state.expenses.length} expenses`);
-  };
-
-  const handleImportCsvFile = async (file: File) => {
-    try {
-      const text = await file.text();
-      const { imported, skipped, duplicates } = importExpensesFromCsv(
-        text,
-        state.settings.categories.map((c) => c.name),
-        state.expenses,
-      );
-      if (imported.length === 0) {
-        if (duplicates > 0) {
-          toast.info(`All ${duplicates} row${duplicates === 1 ? "" : "s"} already exist in Track`);
-        } else {
-          toast.error("No valid expense rows found in CSV");
-        }
-        return;
-      }
-      updateState((prev) => ({
-        ...prev,
-        expenses: [...imported, ...prev.expenses],
-      }));
-      const notes: string[] = [];
-      if (duplicates > 0) notes.push(`${duplicates} duplicate${duplicates === 1 ? "" : "s"} skipped`);
-      if (skipped > 0) notes.push(`${skipped} invalid skipped`);
-      toast.success(
-        `Imported ${imported.length} expense${imported.length === 1 ? "" : "s"}${
-          notes.length > 0 ? ` (${notes.join(", ")})` : ""
-        }`,
-      );
-    } catch {
-      toast.error("Could not read CSV file");
-    }
-  };
-
-  const handleRestoreSampleData = () => {
-    setConfirmRestoreOpen(false);
-    const fresh = createDefaultTrackState(todayIso);
-    updateState(() => fresh);
-    toast.success("Restored sample workbook data");
-  };
-
-  const handleStartBlank = () => {
-    setConfirmBlankOpen(false);
-    const blank = createBlankTrackState(todayIso);
-    updateState(() => blank);
-    toast.success("Started blank Track ledger");
-  };
-
   const currency = state.settings.currencySymbol;
 
   return (
@@ -758,20 +680,6 @@ export function TrackView() {
               onDeleteRequest={(inv) => setPendingDeleteInvestment(inv)}
             />
           )}
-
-            {activeTab === "settings" && (
-              <TrackSettingsTab
-                settings={state.settings}
-                profile={state.profile}
-                onSaveProfile={(next) => handleSaveProfile(next, false)}
-                onAutoSyncProfile={(next) => handleSaveProfile(next, true)}
-                onSaveSettings={handleSaveSettings}
-                onExportCsv={handleExportCsv}
-                onImportCsvFile={handleImportCsvFile}
-                onRequestRestoreSample={() => setConfirmRestoreOpen(true)}
-                onRequestClearAll={() => setConfirmBlankOpen(true)}
-              />
-            )}
           </div>
         </div>
       </div>
@@ -823,26 +731,6 @@ export function TrackView() {
         description={pendingDeleteInvestment ? pendingDeleteInvestment.name : ""}
         confirmLabel="Delete"
         onConfirm={handleConfirmDeleteInvestment}
-      />
-
-      <TrackConfirmDialog
-        open={confirmRestoreOpen}
-        onOpenChange={setConfirmRestoreOpen}
-        title="Restore sample workbook data?"
-        description="This replaces your current Track ledger with the initial November & December sample dataset."
-        confirmLabel="Restore Sample"
-        destructive={false}
-        icon="reset"
-        onConfirm={handleRestoreSampleData}
-      />
-
-      <TrackConfirmDialog
-        open={confirmBlankOpen}
-        onOpenChange={setConfirmBlankOpen}
-        title="Start a blank ledger?"
-        description="This clears all expenses, investments, and profile details in Track so you can start fresh."
-        confirmLabel="Clear Ledger"
-        onConfirm={handleStartBlank}
       />
     </div>
   );

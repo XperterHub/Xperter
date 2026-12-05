@@ -48,7 +48,7 @@ const PaymentMethodsChart = lazy(() =>
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-export type TrackTabKey = "overview" | "expenses" | "investments" | "settings";
+export type TrackTabKey = "overview" | "expenses" | "investments";
 export type OverviewGraphKey = "daily" | "category" | "payment";
 
 const GRAPH_VIEW_OPTIONS: Array<{

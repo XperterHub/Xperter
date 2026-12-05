@@ -178,6 +178,9 @@ export interface StoredVaultDocument {
 
 export interface PersonalDetailsRecord {
   fullName: string;
+  mobileNumber: string;
+  personalEmail: string;
+  workEmail: string;
   dateOfBirth: string;
   bloodGroup: string;
   gender: string;
@@ -190,6 +193,9 @@ export interface PersonalDetailsRecord {
 
 export const DEFAULT_PERSONAL_DETAILS: PersonalDetailsRecord = {
   fullName: "",
+  mobileNumber: "",
+  personalEmail: "",
+  workEmail: "",
   dateOfBirth: "",
   bloodGroup: "O+",
   gender: "",
@@ -297,24 +303,38 @@ export function saveVaultDocuments(userKey: string, docs: StoredVaultDocument[])
 export function loadPersonalDetails(
   userKey: string,
   fallbackName = "",
+  fallbackEmail = "",
 ): PersonalDetailsRecord {
   const storage = getSafeLocalStorage();
   if (!storage) {
-    return { ...DEFAULT_PERSONAL_DETAILS, fullName: fallbackName };
+    return {
+      ...DEFAULT_PERSONAL_DETAILS,
+      fullName: fallbackName,
+      personalEmail: fallbackEmail,
+    };
   }
   try {
     const raw = storage.getItem(`${VAULT_DETAILS_PREFIX}${userKey}`);
     if (!raw) {
-      return { ...DEFAULT_PERSONAL_DETAILS, fullName: fallbackName };
+      return {
+        ...DEFAULT_PERSONAL_DETAILS,
+        fullName: fallbackName,
+        personalEmail: fallbackEmail,
+      };
     }
     const parsed = JSON.parse(raw) as Partial<PersonalDetailsRecord>;
     return {
       ...DEFAULT_PERSONAL_DETAILS,
       ...parsed,
       fullName: parsed.fullName || fallbackName,
+      personalEmail: parsed.personalEmail || fallbackEmail,
     };
   } catch {
-    return { ...DEFAULT_PERSONAL_DETAILS, fullName: fallbackName };
+    return {
+      ...DEFAULT_PERSONAL_DETAILS,
+      fullName: fallbackName,
+      personalEmail: fallbackEmail,
+    };
   }
 }
 
@@ -324,11 +344,20 @@ export function savePersonalDetails(
 ): void {
   const storage = getSafeLocalStorage();
   if (!storage) return;
+  const payload: PersonalDetailsRecord = {
+    ...DEFAULT_PERSONAL_DETAILS,
+    ...details,
+    updatedAtIso: new Date().toISOString(),
+  };
   try {
-    storage.setItem(
-      `${VAULT_DETAILS_PREFIX}${userKey}`,
-      JSON.stringify({ ...details, updatedAtIso: new Date().toISOString() }),
-    );
+    storage.setItem(`${VAULT_DETAILS_PREFIX}${userKey}`, JSON.stringify(payload));
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(
+        new CustomEvent("xperter-master-profile-updated", {
+          detail: { userKey, details: payload },
+        }),
+      );
+    }
   } catch {
     // Ignore storage errors
   }

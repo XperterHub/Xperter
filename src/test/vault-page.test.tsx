@@ -134,11 +134,31 @@ describe("Vault Page (/app/page-4)", () => {
     fireEvent.click(screen.getByTestId("lock-vault-btn"));
     expect(screen.getByTestId("vault-lock-status-badge")).toHaveTextContent("Protected");
 
-    // Verify route unmount / remount starts locked with stored password
+    // Verify route unmount / remount starts locked with stored password & Forgot password? recovery works
     unmount();
     render(<VaultPage />);
     expect(screen.getByTestId("vault-lock-status-badge")).toHaveTextContent("Protected");
     expect(screen.getByPlaceholderText("Vault password")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("forgot-vault-password-btn"));
+    const recoveryModal = await screen.findByTestId("vault-forgot-password-modal");
+    expect(recoveryModal).toHaveClass("settings-popover");
+
+    fireEvent.change(within(recoveryModal).getByPlaceholderText("Confirm account email"), {
+      target: { value: "nagarajamutha0@gmail.com" },
+    });
+    fireEvent.change(within(recoveryModal).getByPlaceholderText("New password (min 4 chars)"), {
+      target: { value: "Recovered#2026" },
+    });
+    fireEvent.change(within(recoveryModal).getByPlaceholderText("Confirm new password"), {
+      target: { value: "Recovered#2026" },
+    });
+    fireEvent.click(within(recoveryModal).getByTestId("reset-vault-password-submit"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("vault-lock-status-badge")).toHaveTextContent("Unlocked");
+    });
+    expect(screen.getByTestId("view-doc-btn-aadharcard")).toBeInTheDocument();
   });
 
   it("generates theme-adaptive Xperter SVG specimen preview URLs", () => {

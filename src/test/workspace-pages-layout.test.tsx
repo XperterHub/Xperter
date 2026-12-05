@@ -3,6 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => options,
+  Link: ({ children, to, ...rest }: any) => (
+    <a href={typeof to === "string" ? to : "/"} {...rest}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
@@ -23,14 +29,26 @@ vi.mock("@/lib/auth", () => ({
       email: "nagarajamutha0@gmail.com",
       photoURL: "",
     },
+    authReady: true,
     loading: false,
   }),
+  signOut: vi.fn(),
+  checkUsernameAvailability: vi.fn(async (id: string) => ({
+    available: true,
+    normalized: id,
+    message: "Available",
+  })),
+  updateUserProfile: vi.fn(async (u: any) => u),
 }));
 
 import { Route as CloudupRoute } from "@/routes/app.page-2";
+import { Route as AccountRoute } from "@/routes/welcome";
 import { TodoView } from "@/components/task-page";
+import { loadPersonalDetails } from "@/lib/google-drive-vault";
+import { loadTrackState } from "@/lib/track-tracker";
 
 const CloudupPage = (CloudupRoute as unknown as { component: React.ComponentType }).component;
+const AccountPage = (AccountRoute as unknown as { component: React.ComponentType }).component;
 
 describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
   beforeEach(() => {
@@ -88,5 +106,45 @@ describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
     expect(screen.getByRole("heading", { name: "Edit Task" })).toBeInTheDocument();
     expect(document.querySelector("select")).toBeNull();
     expect(screen.getByRole("button", { name: "Edit task priority" })).toBeInTheDocument();
+  });
+
+  it("renders Account (/welcome) as master profile hub with Personal Details, Mobile/Emails, and shifted Track settings", async () => {
+    render(<AccountPage />);
+
+    expect(screen.getByTestId("account-page-root")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Account" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Personal Details" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Monthly Income" })).toBeInTheDocument();
+    expect(screen.queryByText(/This name will be visible to your contacts/i)).toBeNull();
+    expect(screen.queryByText(/renames left \(2w\)/i)).toBeNull();
+
+    // Update Master Personal Details (Mobile, Work Email, Address)
+    fireEvent.change(screen.getByLabelText("Mobile Number"), {
+      target: { value: "+91 98400 11223" },
+    });
+    fireEvent.change(screen.getByLabelText("Work Email"), {
+      target: { value: "eshwaran@corp.in" },
+    });
+    fireEvent.change(screen.getByLabelText("Address"), {
+      target: { value: "Chennai, TN" },
+    });
+    fireEvent.click(screen.getByTestId("save-personal-details-btn"));
+
+    const savedDetails = loadPersonalDetails("test_workspace_uid_01", "Eshwaran");
+    expect(savedDetails.mobileNumber).toBe("+91 98400 11223");
+    expect(savedDetails.workEmail).toBe("eshwaran@corp.in");
+    expect(savedDetails.residentialAddress).toBe("Chennai, TN");
+
+    // Shifted Monthly Salary & Currency controls work from Account and persist for Track
+    fireEvent.change(screen.getByLabelText(/Monthly Salary/i), {
+      target: { value: "25000" },
+    });
+    fireEvent.click(screen.getByTestId("save-income-btn"));
+    fireEvent.click(screen.getByRole("radio", { name: "$" }));
+
+    expect(screen.getByTestId("profile-annual-salary")).toHaveTextContent("$300,000");
+    const updatedTrack = loadTrackState();
+    expect(updatedTrack.profile.monthlySalary).toBe(25000);
+    expect(updatedTrack.settings.currencySymbol).toBe("$");
   });
 });

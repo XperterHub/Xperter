@@ -121,6 +121,11 @@ function VaultPage() {
   const [setupPassConfirm, setSetupPassConfirm] = useState("");
   const [showSetupPass, setShowSetupPass] = useState(false);
   const [changingVaultPass, setChangingVaultPass] = useState(false);
+  const [forgotPassOpen, setForgotPassOpen] = useState(false);
+  const [recoveryEmailInput, setRecoveryEmailInput] = useState("");
+  const [recoveryNewPass, setRecoveryNewPass] = useState("");
+  const [recoveryConfirmPass, setRecoveryConfirmPass] = useState("");
+  const [showRecoveryPass, setShowRecoveryPass] = useState(false);
 
   // Active unlocked view mode
   const [activeTab, setActiveTab] = useState<"view" | "add">("view");
@@ -138,7 +143,7 @@ function VaultPage() {
   // Personal info modal state
   const [personalDetailsOpen, setPersonalDetailsOpen] = useState(false);
   const [personalDetails, setPersonalDetails] = useState<PersonalDetailsRecord>(() =>
-    loadPersonalDetails(effectiveUid, user?.name || ""),
+    loadPersonalDetails(effectiveUid, user?.name || "", user?.email || ""),
   );
 
   // Add Document Studio state
@@ -171,15 +176,20 @@ function VaultPage() {
   const vaultTabPillRef = useRef<HTMLDivElement>(null);
   const vaultStageRef = useRef<HTMLDivElement>(null);
 
-  // Hydrate stored docs (including large IndexedDB blobs) cleanly
+  // Hydrate stored docs (including large IndexedDB blobs) cleanly & sync master details
   useEffect(() => {
     let active = true;
+    const syncDetails = () => {
+      const latest = loadPersonalDetails(effectiveUid, user?.name || "", user?.email || "");
+      setPersonalDetails(latest);
+      if (!addHolderName && (latest.fullName || user?.name)) {
+        setAddHolderName(latest.fullName || user?.name || "");
+      }
+    };
+
     setVaultHasPass(hasVaultPassword(effectiveUid));
     setDriveConnected(isDriveConnected());
-    setPersonalDetails(loadPersonalDetails(effectiveUid, user?.name || ""));
-    if (!addHolderName && user?.name) {
-      setAddHolderName(user.name);
-    }
+    syncDetails();
 
     void hydrateVaultDocumentsSafely(effectiveUid, currentUsername).then((docs) => {
       if (active) {
@@ -187,10 +197,12 @@ function VaultPage() {
       }
     });
 
+    window.addEventListener("xperter-master-profile-updated", syncDetails);
     return () => {
       active = false;
+      window.removeEventListener("xperter-master-profile-updated", syncDetails);
     };
-  }, [effectiveUid, currentUsername, user?.name]);
+  }, [effectiveUid, currentUsername, user?.name, user?.email]);
 
   // Revoke transient object URL previews cleanly
   useEffect(() => {
@@ -244,6 +256,34 @@ function VaultPage() {
     setSetupPassInput("");
     setSetupPassConfirm("");
     toast.success("Vault password saved");
+  };
+
+  const expectedRecoveryEmail = (personalDetails.personalEmail || user?.email || "").trim().toLowerCase();
+
+  const handleResetForgottenVaultPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (expectedRecoveryEmail) {
+      if (recoveryEmailInput.trim().toLowerCase() !== expectedRecoveryEmail) {
+        toast.error("Account email does not match");
+        return;
+      }
+    }
+    if (!recoveryNewPass || recoveryNewPass.length < 4) {
+      toast.error("Use at least 4 characters");
+      return;
+    }
+    if (recoveryNewPass !== recoveryConfirmPass) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    setVaultPassword(effectiveUid, recoveryNewPass);
+    setVaultHasPass(true);
+    setSecondaryVerified(true);
+    setForgotPassOpen(false);
+    setRecoveryEmailInput("");
+    setRecoveryNewPass("");
+    setRecoveryConfirmPass("");
+    toast.success("Vault password reset");
   };
 
   // Document categorization & filtering for View tab
@@ -670,6 +710,22 @@ function VaultPage() {
                   <Unlock className="h-4 w-4" />
                   <span>Unlock Vault</span>
                 </button>
+                <div className="pt-0.5 text-center">
+                  <button
+                    type="button"
+                    data-testid="forgot-vault-password-btn"
+                    onClick={() => {
+                      setRecoveryEmailInput("");
+                      setRecoveryNewPass("");
+                      setRecoveryConfirmPass("");
+                      setShowRecoveryPass(false);
+                      setForgotPassOpen(true);
+                    }}
+                    className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
               </form>
             ) : (
               <form onSubmit={handleSetVaultPassword} className="w-full space-y-3">
@@ -1391,19 +1447,66 @@ function VaultPage() {
             </div>
 
             <form onSubmit={handleSavePersonalDetails} className="mt-4 space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={personalDetails.fullName}
-                  onChange={(e) =>
-                    setPersonalDetails((p) => ({ ...p, fullName: e.target.value }))
-                  }
-                  placeholder="Legal name"
-                  className="glass-input h-9 w-full rounded-xl px-3 text-xs outline-none"
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={personalDetails.fullName}
+                    onChange={(e) =>
+                      setPersonalDetails((p) => ({ ...p, fullName: e.target.value }))
+                    }
+                    placeholder="Legal name"
+                    className="glass-input h-9 w-full rounded-xl px-3 text-xs outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Mobile Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={personalDetails.mobileNumber}
+                    onChange={(e) =>
+                      setPersonalDetails((p) => ({ ...p, mobileNumber: e.target.value }))
+                    }
+                    placeholder="+91 98765 43210"
+                    className="glass-input h-9 w-full rounded-xl px-3 text-xs tabular-nums outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Personal Email
+                  </label>
+                  <input
+                    type="email"
+                    value={personalDetails.personalEmail}
+                    onChange={(e) =>
+                      setPersonalDetails((p) => ({ ...p, personalEmail: e.target.value }))
+                    }
+                    placeholder="personal@mail.com"
+                    className="glass-input h-9 w-full rounded-xl px-3 text-xs outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Work Email
+                  </label>
+                  <input
+                    type="email"
+                    value={personalDetails.workEmail}
+                    onChange={(e) =>
+                      setPersonalDetails((p) => ({ ...p, workEmail: e.target.value }))
+                    }
+                    placeholder="name@company.com"
+                    className="glass-input h-9 w-full rounded-xl px-3 text-xs outline-none"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1704,6 +1807,104 @@ function VaultPage() {
                   className="btn-ink liquid-press h-9 flex-1 cursor-pointer rounded-full text-xs font-semibold"
                 >
                   Save
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* ===================================================================== */}
+      {/* FORGOT VAULT PASSWORD MODAL                                           */}
+      {/* ===================================================================== */}
+      <Dialog.Root open={forgotPassOpen} onOpenChange={setForgotPassOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="workspace-nav-overlay fixed inset-0 z-[85]" />
+          <Dialog.Content
+            data-testid="vault-forgot-password-modal"
+            className="settings-popover glass fixed left-1/2 top-1/2 z-[90] w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] border border-glass-edge p-5 text-foreground shadow-2xl outline-none"
+          >
+            <div className="flex items-center justify-between border-b border-glass-edge pb-3">
+              <Dialog.Title className="text-base font-semibold">Reset Vault Password</Dialog.Title>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="cursor-pointer rounded-full p-1 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+            <Dialog.Description className="mt-2 text-xs text-muted-foreground">
+              {expectedRecoveryEmail
+                ? `Verify ${expectedRecoveryEmail} to set a new password`
+                : "Set a new vault password"}
+            </Dialog.Description>
+
+            <form onSubmit={handleResetForgottenVaultPassword} className="mt-3.5 space-y-3">
+              {expectedRecoveryEmail && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Account Email
+                  </label>
+                  <input
+                    type="email"
+                    value={recoveryEmailInput}
+                    onChange={(e) => setRecoveryEmailInput(e.target.value)}
+                    placeholder="Confirm account email"
+                    required
+                    className="glass-input h-10 w-full rounded-xl px-3 text-xs outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="glass-input flex h-10 items-center gap-2 rounded-xl px-3">
+                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <input
+                  type={showRecoveryPass ? "text" : "password"}
+                  value={recoveryNewPass}
+                  onChange={(e) => setRecoveryNewPass(e.target.value)}
+                  placeholder="New password (min 4 chars)"
+                  required
+                  className="w-full bg-transparent text-xs outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowRecoveryPass((s) => !s)}
+                  aria-label={showRecoveryPass ? "Hide password" : "Show password"}
+                  className="cursor-pointer text-muted-foreground hover:text-foreground"
+                >
+                  {showRecoveryPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+
+              <div className="glass-input flex h-10 items-center gap-2 rounded-xl px-3">
+                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <input
+                  type={showRecoveryPass ? "text" : "password"}
+                  value={recoveryConfirmPass}
+                  onChange={(e) => setRecoveryConfirmPass(e.target.value)}
+                  placeholder="Confirm new password"
+                  required
+                  className="w-full bg-transparent text-xs outline-none"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setForgotPassOpen(false)}
+                  className="glass h-9 flex-1 cursor-pointer rounded-full border border-glass-edge text-xs font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  data-testid="reset-vault-password-submit"
+                  className="btn-ink liquid-press h-9 flex-1 cursor-pointer rounded-full text-xs font-semibold"
+                >
+                  Reset &amp; Unlock
                 </button>
               </div>
             </form>
