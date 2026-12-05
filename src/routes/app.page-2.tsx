@@ -451,7 +451,7 @@ function CloudupPage() {
           className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left: Brand Tile + Title + Connection Status */}
+            {/* Left: Brand Tile + Title + Logged-in Gmail directly beneath */}
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
                 <CloudUpload className="h-5 w-5 text-primary" />
@@ -476,11 +476,15 @@ function CloudupPage() {
                     {driveConnected ? "Drive Linked" : "Ready"}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {driveConnected
-                    ? "Auto-sorted Google Drive backup with unlimited file uploads"
-                    : "Connect Google Drive to sync and auto-categorize uploads"}
-                </p>
+
+                {driveConnected && (
+                  <div className="mt-1 flex items-center gap-1.5 min-w-0">
+                    <Mail className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                    <span className="truncate font-sans text-xs font-medium text-foreground/85 tracking-tight">
+                      {driveEmail || "Google Drive"}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -512,7 +516,7 @@ function CloudupPage() {
               </div>
             </div>
 
-            {/* Right: Primary Sync / Connected + Rename + Browse CTA */}
+            {/* Right: Primary Sync / Connected + Rename (No duplicate Browse button) */}
             <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
               {!driveConnected ? (
                 <button
@@ -553,45 +557,7 @@ function CloudupPage() {
                 <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Rename</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => inlineFileInputRef.current?.click()}
-                className="btn-ink liquid-press settings-trigger-btn flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-sm cursor-pointer"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span>Browse Files</span>
-              </button>
             </div>
-          </div>
-
-          {/* Integrated Bottom Metadata Strip */}
-          <div className="mt-4 flex flex-col gap-2 border-t border-glass-edge pt-3.5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
-                <span>Drive Root:</span>
-              </span>
-              <span className="rounded-full border border-glass-edge bg-glass/60 px-3 py-0.5 text-xs font-medium text-foreground">
-                {cloudFolderName}/
-              </span>
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">
-                Auto-routes Pictures, Videos, Documents, Audio &amp; Archives
-              </span>
-            </div>
-
-            {driveConnected ? (
-              <div className="flex items-center gap-2 min-w-0 sm:justify-end">
-                <Mail className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                <span className="truncate font-sans text-xs font-medium text-foreground tracking-tight">
-                  {driveEmail || "Google Drive"}
-                </span>
-              </div>
-            ) : (
-              <span className="text-[11px] text-muted-foreground">
-                Unlimited size · Encrypted Drive transfer
-              </span>
-            )}
           </div>
         </GlassCard>
 
@@ -612,14 +578,9 @@ function CloudupPage() {
                   <div className="bg-pearl flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-glass-edge shadow-sm">
                     <Database className="h-4 w-4 text-primary" />
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                      Storage Quota
-                    </h2>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      Real-time Drive capacity
-                    </p>
-                  </div>
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    Storage Quota
+                  </h2>
                 </div>
 
                 {driveConnected ? (
@@ -705,19 +666,25 @@ function CloudupPage() {
                   </button>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-glass-edge/70 bg-glass/30 p-4 space-y-3">
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Link your Google Drive account to view live cloud quota, sync categorized backups, and access files across devices.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleConnectGoogleDrive}
-                    disabled={syncingDrive}
-                    className="glass liquid-press settings-trigger-btn inline-flex h-8 items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong cursor-pointer"
-                  >
-                    <HardDrive className={`h-3.5 w-3.5 text-primary ${syncingDrive ? "animate-spin" : ""}`} />
-                    <span>{syncingDrive ? "Connecting…" : "Connect Google Drive"}</span>
-                  </button>
+                <div className="grid grid-cols-3 divide-x divide-glass-edge/60 rounded-2xl border border-glass-edge/70 bg-glass/30 py-3 text-center">
+                  <div className="px-2.5 space-y-0.5">
+                    <p className="text-[11px] font-medium text-muted-foreground">Used</p>
+                    <p className="text-sm sm:text-base font-semibold tracking-tight tabular-nums text-foreground">
+                      —
+                    </p>
+                  </div>
+                  <div className="px-2.5 space-y-0.5">
+                    <p className="text-[11px] font-medium text-muted-foreground">Available</p>
+                    <p className="text-sm sm:text-base font-semibold tracking-tight tabular-nums text-foreground">
+                      —
+                    </p>
+                  </div>
+                  <div className="px-2.5 space-y-0.5">
+                    <p className="text-[11px] font-medium text-muted-foreground">Usage</p>
+                    <p className="text-sm sm:text-base font-semibold tracking-tight tabular-nums text-foreground">
+                      —
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -745,18 +712,23 @@ function CloudupPage() {
               </div>
             </div>
 
-            {/* Footer */}
+            {/* Footer with Drive Root & Sync Status */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-glass-edge/60 pt-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-2 font-medium">
+              <div className="flex items-center gap-2 min-w-0">
+                <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="font-medium">Drive Root:</span>
+                <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[11px] font-medium text-foreground truncate">
+                  {cloudFolderName}/
+                </span>
+              </div>
+
+              <span className="flex items-center gap-1.5 font-medium tabular-nums">
                 <span
                   className={`h-2 w-2 rounded-full ${
                     driveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/40"
                   }`}
                 />
-                <span>{driveConnected ? "Google Drive Sync Active" : "Offline Storage"}</span>
-              </span>
-              <span className="font-medium tabular-nums">
-                {cloudFiles.length} file{cloudFiles.length === 1 ? "" : "s"} tracked
+                <span>{driveConnected ? "Sync Active" : "Offline"}</span>
               </span>
             </div>
           </GlassCard>
@@ -777,24 +749,14 @@ function CloudupPage() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-glass-edge/60 pb-3.5">
-              <div>
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                  Upload &amp; Auto-Sort
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  Drop files to automatically route into organized Drive folders
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {["Documents", "Pictures", "Videos", "Audio"].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-glass-edge bg-glass/50 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                Upload Files
+              </h2>
+              {stagedFiles.length > 0 && (
+                <span className="rounded-full border border-glass-edge bg-glass/50 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  {stagedFiles.length} queued
+                </span>
+              )}
             </div>
 
             <div

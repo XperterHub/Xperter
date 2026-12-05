@@ -48,6 +48,10 @@ describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
     expect(screen.getByTestId("rename-cloud-folder-btn")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Storage Quota" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Tracked Files" })).toBeInTheDocument();
+    expect(screen.getByText("Drive Root:")).toBeInTheDocument();
+    expect(screen.queryByText(/Auto-routes Pictures/i)).toBeNull();
+    expect(screen.queryByText(/Connect Google Drive to sync/i)).toBeNull();
+    expect(screen.getAllByText("Browse Files")).toHaveLength(1);
 
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     expect(fileInput).toBeTruthy();
@@ -60,7 +64,7 @@ describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
     expect(screen.getByText("invoice.pdf")).toBeInTheDocument();
   });
 
-  it("renders Task Matrix (/app/page-3) inside unified Bento header + Capture Studio + Task Board and supports quick adding", async () => {
+  it("renders Task Matrix (/app/page-3) without verbose filler copy and uses styled dropdown inside Edit Task", async () => {
     render(<TodoView />);
 
     const root = screen.getByTestId("task-page-root");
@@ -68,6 +72,8 @@ describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
     expect(screen.getByRole("heading", { name: "Task Matrix" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Auto Plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Task Settings" })).toBeInTheDocument();
+    expect(screen.queryByText(/Organize tasks, recurring habits/i)).toBeNull();
+    expect(screen.queryByText(/Splits schedules, habits & times/i)).toBeNull();
 
     const quickInput = screen.getByPlaceholderText(/Add task directly/i);
     fireEvent.change(quickInput, { target: { value: "Review architecture docs" } });
@@ -76,5 +82,11 @@ describe("Unified Bento Workspace Pages (Cloudup & Task)", () => {
     await waitFor(() => {
       expect(screen.getByText("Review architecture docs")).toBeInTheDocument();
     });
+
+    // Open Edit Task modal and verify zero native <select> elements remain
+    fireEvent.click(screen.getAllByTitle("Edit task")[0]!);
+    expect(screen.getByRole("heading", { name: "Edit Task" })).toBeInTheDocument();
+    expect(document.querySelector("select")).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit task priority" })).toBeInTheDocument();
   });
 });

@@ -430,9 +430,6 @@ export function TodoView() {
                 <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                   Task Matrix
                 </h1>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  Organize tasks, recurring habits &amp; scheduled alarms
-                </p>
               </div>
             </div>
 
@@ -804,16 +801,11 @@ export function TodoView() {
           >
             {/* Auto Plan Section */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                    Auto Plan
-                  </h2>
-                </div>
-                <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                  Smart NLP
-                </span>
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  Auto Plan
+                </h2>
               </div>
 
               <Textarea
@@ -834,9 +826,7 @@ export function TodoView() {
                     Clear
                   </Button>
                 ) : (
-                  <span className="text-[11px] text-muted-foreground">
-                    Splits schedules, habits &amp; times
-                  </span>
+                  <div />
                 )}
 
                 <Button
@@ -981,9 +971,6 @@ export function TodoView() {
                       ? "No active habits"
                       : "No tasks"}
                   </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Use Auto Plan or Quick Add to organize your schedule.
-                  </p>
                 </div>
               ) : (
                 visibleTodos.map((item) => (
@@ -1311,26 +1298,68 @@ export function TodoView() {
                 />
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="flex-1">
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div>
                   <label className="text-[11px] font-medium text-muted-foreground">Priority</label>
-                  <select
-                    value={editingTodo.priority}
-                    onChange={(e) =>
-                      setEditingTodo({
-                        ...editingTodo,
-                        priority: e.target.value as PriorityLevel,
-                      })
-                    }
-                    className="settings-trigger-btn mt-1 w-full rounded-xl border border-border/60 bg-background/70 p-2 text-xs font-medium text-foreground outline-none"
-                  >
-                    <option value="high" className="bg-popover text-popover-foreground">High</option>
-                    <option value="medium" className="bg-popover text-popover-foreground">Medium</option>
-                    <option value="low" className="bg-popover text-popover-foreground">Low</option>
-                  </select>
+                  <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-label="Edit task priority"
+                        className="settings-trigger-btn glass mt-1 flex h-9 w-full items-center justify-between rounded-xl border border-border/60 bg-background/60 px-3 text-xs font-medium text-foreground hover:bg-glass-strong"
+                      >
+                        <span className="flex items-center gap-2 capitalize">
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              editingTodo.priority === "high"
+                                ? "bg-rose-500"
+                                : editingTodo.priority === "medium"
+                                ? "bg-amber-500"
+                                : "bg-slate-400"
+                            }`}
+                          />
+                          <span>{editingTodo.priority}</span>
+                        </span>
+                        <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={6}
+                      className="settings-popover glass z-[110] w-40 rounded-2xl p-1.5"
+                    >
+                      {(
+                        [
+                          { id: "high", label: "High", dot: "bg-rose-500", text: "text-rose-700 dark:text-rose-300" },
+                          { id: "medium", label: "Medium", dot: "bg-amber-500", text: "text-amber-900 dark:text-amber-300" },
+                          { id: "low", label: "Low", dot: "bg-slate-400", text: "text-slate-700 dark:text-slate-300" },
+                        ] as const
+                      ).map((opt) => (
+                        <DropdownMenuItem
+                          key={opt.id}
+                          onClick={() =>
+                            setEditingTodo({
+                              ...editingTodo,
+                              priority: opt.id,
+                            })
+                          }
+                          className={`settings-trigger-btn flex items-center justify-between rounded-xl text-xs font-semibold ${opt.text}`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
+                            <span>{opt.label}</span>
+                          </span>
+                          {editingTodo.priority === opt.id && (
+                            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                          )}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
 
-                <div className="flex-1">
+                <div>
                   <label className="text-[11px] font-medium text-muted-foreground">Alarm (e.g. 6:00 PM)</label>
                   <Input
                     value={editingTodo.alarmTime || ""}
@@ -1346,7 +1375,7 @@ export function TodoView() {
                       });
                     }}
                     placeholder="6:00 PM"
-                    className="mt-1 rounded-xl border-border/60 bg-background/60 text-xs text-foreground"
+                    className="mt-1 h-9 rounded-xl border-border/60 bg-background/60 text-xs text-foreground"
                   />
                 </div>
               </div>
