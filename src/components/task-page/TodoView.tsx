@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import {
   Sparkles,
   Plus,
@@ -56,6 +56,10 @@ import {
   type TaskSettings,
   type RingtoneType,
 } from "./alarmAudio";
+import {
+  animateLiquidModeSwap,
+  animateLiquidPill,
+} from "@/components/track-page/track-motion";
 import { toast } from "sonner";
 
 export function TodoView() {
@@ -386,294 +390,231 @@ export function TodoView() {
     return result;
   }, [todos, filter, priorityFilter, sortBy]);
 
+  const filterPillRef = useRef<HTMLDivElement>(null);
+  const taskStageRef = useRef<HTMLDivElement>(null);
+  const filterTabs = ["all", "habits", "tasks", "completed"] as const;
+  const activeFilterIndex = filterTabs.indexOf(filter);
+
+  useEffect(() => {
+    animateLiquidPill(filterPillRef.current, activeFilterIndex, false);
+  }, [activeFilterIndex]);
+
+  useEffect(() => {
+    if (taskStageRef.current) {
+      animateLiquidModeSwap(taskStageRef.current, { duration: 0.24, direction: 1 });
+    }
+  }, [filter, priorityFilter, sortBy]);
+
   return (
-    <div className="relative flex h-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-8 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:pl-20 lg:pr-8 lg:pt-8">
-      <div className="mx-auto w-full max-w-4xl">
-        {/* Sleek, Theme-Harmonious Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="bg-gradient-to-r from-foreground via-foreground/90 to-muted-foreground bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-3xl md:text-4xl">
-              Task Matrix
-            </h1>
-          </div>
-
-          {/* Integrated Glass Progress & Task Settings Bar */}
-          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-            {/* Progress Pill */}
-            <div className="glass flex h-10 items-center gap-3 rounded-full border border-border/40 px-3.5 shadow-sm">
-              <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums text-foreground">
-                <span>{completedCount}/{totalCount}</span>
-                <span className="text-[11px] font-normal text-muted-foreground">done</span>
+    <div
+      data-testid="task-page-root"
+      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
+    >
+      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
+        {/* ================================================================= */}
+        {/* 1. UNIFIED COMMAND HEADER & FILTER DOCK                           */}
+        {/* ================================================================= */}
+        <GlassCard
+          variant="panel"
+          padding="none"
+          className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
+        >
+          {/* Upper Row: Identity + Divided Stats Triad + Progress & Settings */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* Left: Icon + Title + Subtitle */}
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
+                <CheckCircle2 className="h-5 w-5 text-primary" />
               </div>
-
-              {/* Glowing Metallic Progress Bar */}
-              <div className="relative h-1.5 w-24 overflow-hidden rounded-full bg-foreground/10 sm:w-28">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-primary to-emerald-400 shadow-[0_0_8px_rgba(56,189,248,0.5)] transition-all duration-500 ease-out"
-                  style={{ width: `${progressPercent}%` }}
-                />
+              <div className="min-w-0">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                  Task Matrix
+                </h1>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  Organize tasks, recurring habits &amp; scheduled alarms
+                </p>
               </div>
-
-              <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
-                {progressPercent}%
-              </span>
             </div>
 
-            {/* Compact Task Settings Popover Trigger */}
-            <Popover
-              open={settingsOpen}
-              onOpenChange={(open) => {
-                handlePopupSound(open);
-                setSettingsOpen(open);
-              }}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="settings-trigger-btn glass h-10 w-10 rounded-full border border-border/40 text-foreground/80 hover:text-foreground"
-                  title="Task & Alarm Settings"
-                  aria-label="Task Settings"
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                side="bottom"
-                align="end"
-                sideOffset={8}
-                className="settings-popover glass z-[90] w-72 rounded-[1.5rem] p-4 text-foreground shadow-2xl"
+            {/* Center: Divided Task Summary Triad */}
+            <div className="glass grid w-full max-w-[420px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center">
+              <div className="px-3">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Pending
+                </span>
+                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
+                  {habitsCount + tasksCount}
+                </strong>
+              </div>
+              <div className="px-3">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Habits
+                </span>
+                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
+                  {habitsCount}
+                </strong>
+              </div>
+              <div className="px-3">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Done
+                </span>
+                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                  {completedCount}/{totalCount}
+                </strong>
+              </div>
+            </div>
+
+            {/* Right: Integrated Progress Meter + Task Settings Popover */}
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
+              <div className="glass flex h-9 items-center gap-3 rounded-full border border-glass-edge px-3.5 shadow-xs">
+                <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums text-foreground">
+                  <span>{completedCount}/{totalCount}</span>
+                  <span className="text-[11px] font-normal text-muted-foreground">done</span>
+                </div>
+
+                <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-foreground/10 sm:w-24">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-primary to-emerald-400 shadow-[0_0_8px_rgba(56,189,248,0.5)] transition-all duration-500 ease-out"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+
+                <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+                  {progressPercent}%
+                </span>
+              </div>
+
+              <Popover
+                open={settingsOpen}
+                onOpenChange={(open) => {
+                  handlePopupSound(open);
+                  setSettingsOpen(open);
+                }}
               >
-                <div className="flex items-center justify-between pb-2 border-b border-border/40">
-                  <h3 className="text-xs font-semibold text-foreground">Task Settings</h3>
+                <PopoverTrigger asChild>
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => {
-                      handlePopupSound(false);
-                      setSettingsOpen(false);
-                    }}
-                    className="settings-trigger-btn h-6 w-6 rounded-full text-muted-foreground hover:text-foreground"
+                    className="settings-trigger-btn glass h-9 w-9 rounded-full border border-glass-edge text-foreground/80 hover:text-foreground"
+                    title="Task & Alarm Settings"
+                    aria-label="Task Settings"
                   >
-                    <X className="h-3 w-3" />
+                    <SlidersHorizontal className="h-4 w-4" />
                   </Button>
-                </div>
+                </PopoverTrigger>
+                <PopoverContent
+                  side="bottom"
+                  align="end"
+                  sideOffset={8}
+                  className="settings-popover glass z-[90] w-72 rounded-[1.5rem] p-4 text-foreground shadow-2xl"
+                >
+                  <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                    <h3 className="text-xs font-semibold text-foreground">Task Settings</h3>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        handlePopupSound(false);
+                        setSettingsOpen(false);
+                      }}
+                      className="settings-trigger-btn h-6 w-6 rounded-full text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
 
-                {/* Compact Settings Controls with Reduced Distance */}
-                <div className="mt-2.5 space-y-3">
-                  {/* Compact Ringtone Dropdown */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-muted-foreground">Alarm Ringtone</label>
-                    <div className="flex items-center gap-2">
-                      <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="settings-trigger-btn glass flex-1 justify-between rounded-xl border border-border/60 px-3 text-xs font-semibold text-foreground hover:bg-glass-strong"
-                          >
-                            <span className="capitalize">{taskSettings.ringtone}</span>
-                            <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="start"
-                          sideOffset={6}
-                          className="settings-popover glass z-[100] w-44 rounded-2xl p-1.5"
-                        >
-                          {(["chime", "beep", "zen", "radar"] as RingtoneType[]).map((r) => (
-                            <DropdownMenuItem
-                              key={r}
-                              onClick={() => {
-                                handleUpdateSettings("ringtone", r);
-                                playAlarmSound(r, taskSettings.volume);
-                              }}
-                              className="settings-trigger-btn flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium capitalize"
+                  <div className="mt-2.5 space-y-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-muted-foreground">Alarm Ringtone</label>
+                      <div className="flex items-center gap-2">
+                        <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="settings-trigger-btn glass flex-1 justify-between rounded-xl border border-border/60 px-3 text-xs font-semibold text-foreground hover:bg-glass-strong"
                             >
-                              <span>{r}</span>
-                              {taskSettings.ringtone === r && (
-                                <Check className="h-3.5 w-3.5 text-primary stroke-[2.5]" />
-                              )}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                              <span className="capitalize">{taskSettings.ringtone}</span>
+                              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="start"
+                            sideOffset={6}
+                            className="settings-popover glass z-[100] w-44 rounded-2xl p-1.5"
+                          >
+                            {(["chime", "beep", "zen", "radar"] as RingtoneType[]).map((r) => (
+                              <DropdownMenuItem
+                                key={r}
+                                onClick={() => {
+                                  handleUpdateSettings("ringtone", r);
+                                  playAlarmSound(r, taskSettings.volume);
+                                }}
+                                className="settings-trigger-btn flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium capitalize"
+                              >
+                                <span>{r}</span>
+                                {taskSettings.ringtone === r && (
+                                  <Check className="h-3.5 w-3.5 text-primary stroke-[2.5]" />
+                                )}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
 
-                      {/* Sound Preview Play Button */}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => playAlarmSound(taskSettings.ringtone, taskSettings.volume)}
-                        className="settings-trigger-btn glass h-8 w-8 shrink-0 rounded-xl border border-border/60 text-foreground hover:text-primary"
-                        title="Preview ringtone sound"
-                        aria-label="Preview ringtone"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => playAlarmSound(taskSettings.ringtone, taskSettings.volume)}
+                          className="settings-trigger-btn glass h-8 w-8 shrink-0 rounded-xl border border-border/60 text-foreground hover:text-primary"
+                          title="Preview ringtone sound"
+                          aria-label="Preview ringtone"
+                        >
+                          <Play className="h-3 w-3 fill-current" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                        <span className="flex items-center gap-1.5">
+                          <Volume2 className="h-3 w-3" />
+                          Volume
+                        </span>
+                        <span className="tabular-nums font-semibold">{Math.round(taskSettings.volume * 100)}%</span>
+                      </div>
+                      <Slider
+                        min={0.1}
+                        max={1}
+                        step={0.05}
+                        value={[taskSettings.volume]}
+                        onValueChange={([v]) => v && handleUpdateSettings("volume", v)}
+                        className="mt-1"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between pt-0.5">
+                      <span className="text-xs font-medium">Haptic Feedback</span>
+                      <Switch
+                        checked={taskSettings.haptics}
+                        onCheckedChange={(checked) => handleUpdateSettings("haptics", checked)}
+                      />
                     </div>
                   </div>
-
-                  {/* Volume Slider */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-                      <span className="flex items-center gap-1.5">
-                        <Volume2 className="h-3 w-3" />
-                        Volume
-                      </span>
-                      <span className="tabular-nums font-semibold">{Math.round(taskSettings.volume * 100)}%</span>
-                    </div>
-                    <Slider
-                      min={0.1}
-                      max={1}
-                      step={0.05}
-                      value={[taskSettings.volume]}
-                      onValueChange={([v]) => v && handleUpdateSettings("volume", v)}
-                      className="mt-1"
-                    />
-                  </div>
-
-                  {/* Haptics */}
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="text-xs font-medium">Haptic Feedback</span>
-                    <Switch
-                      checked={taskSettings.haptics}
-                      onCheckedChange={(checked) => handleUpdateSettings("haptics", checked)}
-                    />
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        {/* Natural Language Task Input Box */}
-        <GlassCard
-          variant="default"
-          padding="md"
-          className="relative mt-5 overflow-hidden border border-border/50 shadow-xl"
-        >
-          <div className="relative">
-            <Textarea
-              value={rawPlanText}
-              onChange={(e) => setRawPlanText(e.target.value)}
-              placeholder="e.g. Do yoga at morning6am, or I want to go to the gym daily but except saturday and sunday..."
-              className="glass glass-scroll min-h-[76px] w-full resize-none rounded-2xl border-border/40 p-3.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary/50"
-            />
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-3">
-            {rawPlanText.length > 0 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setRawPlanText("")}
-                className="settings-trigger-btn h-8 text-xs text-muted-foreground hover:text-foreground"
-              >
-                Clear
-              </Button>
-            ) : (
-              <div />
-            )}
-
-            {/* High-Contrast, Sharp-Text Auto Plan Button */}
-            <Button
-              type="button"
-              onClick={handleRunAutoPlan}
-              disabled={isPlanning || !rawPlanText.trim()}
-              className="btn-ink settings-trigger-btn relative inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-4 text-xs font-bold text-primary-foreground shadow-md transition-all hover:opacity-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300 dark:text-cyan-600" />
-              <span className="font-bold">
-                {isPlanning ? "Planning..." : "Auto Plan"}
-              </span>
-            </Button>
-          </div>
-        </GlassCard>
-
-        {/* Quick Add Bar & Filter Controls */}
-        <div className="mt-5 flex flex-col gap-3">
-          {/* Quick Add Form */}
-          <form
-            onSubmit={handleQuickAdd}
-            className="glass flex items-center gap-2 rounded-2xl border border-border/70 p-1.5"
-          >
-            <Input
-              value={quickText}
-              onChange={(e) => setQuickText(e.target.value)}
-              placeholder="Add task directly (e.g. Meeting at 4pm)..."
-              className="h-9 min-w-0 flex-1 border-none bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
-            />
-
-            {/* Quick Priority Selector */}
-            <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="settings-trigger-btn h-8 gap-1.5 rounded-xl border border-border/50 bg-foreground/5 px-2.5 text-xs font-semibold text-foreground hover:bg-foreground/10"
-                >
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      quickPriority === "high"
-                        ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]"
-                        : quickPriority === "medium"
-                        ? "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]"
-                        : "bg-slate-400"
-                    }`}
-                  />
-                  <span className="capitalize">{quickPriority}</span>
-                  <ChevronDown className="h-3 w-3 opacity-60" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={8}
-                className="settings-popover glass z-[80] w-36 rounded-2xl p-1.5"
-              >
-                <DropdownMenuLabel className="px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                  Priority
-                </DropdownMenuLabel>
-                <DropdownMenuItem
-                  onClick={() => setQuickPriority("high")}
-                  className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300"
-                >
-                  <span className="h-2 w-2 rounded-full bg-rose-500" />
-                  <span>High</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setQuickPriority("medium")}
-                  className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-amber-900 dark:text-amber-300"
-                >
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                  <span>Medium</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setQuickPriority("low")}
-                  className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  <span className="h-2 w-2 rounded-full bg-slate-400" />
-                  <span>Low</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!quickText.trim()}
-              className="btn-ink settings-trigger-btn h-8 w-8 shrink-0 rounded-xl p-0 text-primary-foreground disabled:opacity-50"
-              aria-label="Add task"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </form>
-
-          {/* Filter, Sort & Bulk Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            {/* Filter Tabs */}
-            <div className="glass flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border/60 p-1 sm:rounded-full">
-              {(["all", "habits", "tasks", "completed"] as const).map((tab) => {
+          {/* Integrated Bottom Filter & Controls Dock */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge pt-3.5">
+            {/* Sliding-Pill Filter Tabs */}
+            <div className="relative inline-grid max-w-full grid-cols-4 items-center rounded-full border border-glass-edge bg-glass/50 p-1">
+              <div
+                ref={filterPillRef}
+                aria-hidden="true"
+                className="btn-ink pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full shadow-sm"
+              />
+              {filterTabs.map((tab) => {
                 const count =
                   tab === "all"
                     ? totalCount
@@ -684,7 +625,7 @@ export function TodoView() {
                     : completedCount;
                 const active = filter === tab;
                 const label =
-                  tab === "all" ? "All" : tab === "habits" ? "Habits" : tab === "tasks" ? "Tasks" : "Completed";
+                  tab === "all" ? "All" : tab === "habits" ? "Habits" : tab === "tasks" ? "Tasks" : "Done";
                 return (
                   <button
                     key={tab}
@@ -693,10 +634,10 @@ export function TodoView() {
                       handlePopupSound(true);
                       setFilter(tab);
                     }}
-                    className={`settings-trigger-btn rounded-full px-3 py-1 text-xs font-semibold capitalize transition-all ${
+                    className={`settings-trigger-btn relative z-10 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-center text-xs font-semibold transition-colors ${
                       active
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                        ? "text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {label} <span className="opacity-75">({count})</span>
@@ -705,14 +646,14 @@ export function TodoView() {
               })}
             </div>
 
-            {/* Dropdown Filters (Priority & Sort) */}
-            <div className="flex items-center gap-2">
+            {/* Priority, Sort & Clear Done Controls */}
+            <div className="flex flex-wrap items-center gap-2">
               <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="glass settings-trigger-btn h-8 gap-1.5 rounded-full border border-border/60 px-3 text-xs font-medium text-foreground/85 hover:text-foreground"
+                    className="glass settings-trigger-btn h-8 gap-1.5 rounded-full border border-glass-edge px-3 text-xs font-medium text-foreground/85 hover:text-foreground"
                   >
                     <Filter className="h-3 w-3" />
                     <span>
@@ -761,7 +702,7 @@ export function TodoView() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="glass settings-trigger-btn h-8 gap-1.5 rounded-full border border-border/60 px-3 text-xs font-medium text-foreground/85 hover:text-foreground"
+                    className="glass settings-trigger-btn h-8 gap-1.5 rounded-full border border-glass-edge px-3 text-xs font-medium text-foreground/85 hover:text-foreground"
                   >
                     <ArrowUpDown className="h-3 w-3" />
                     <span className="capitalize">{sortBy}</span>
@@ -794,7 +735,6 @@ export function TodoView() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {/* Clear Completed confirmation */}
               {completedCount > 0 && (
                 <Popover
                   open={clearConfirmOpen}
@@ -807,14 +747,14 @@ export function TodoView() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="settings-trigger-btn h-8 gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
+                      className="settings-trigger-btn h-8 gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-medium text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>Clear done</span>
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
-                    side="top"
+                    side="bottom"
                     align="end"
                     sideOffset={8}
                     className="settings-popover glass z-[80] w-60 rounded-2xl p-4 text-foreground"
@@ -849,188 +789,359 @@ export function TodoView() {
               )}
             </div>
           </div>
-        </div>
+        </GlassCard>
 
-        {/* Task List */}
-        <div className="mt-4 flex flex-col gap-2.5 pb-20">
-          {visibleTodos.length === 0 ? (
-            <GlassCard
-              variant="panel"
-              padding="lg"
-              className="flex flex-col items-center justify-center text-center text-muted-foreground"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border/60 bg-foreground/5 text-muted-foreground">
-                <CheckCircle2 className="h-6 w-6 opacity-60" />
-              </div>
-              <h3 className="mt-3 text-base font-medium text-foreground">
-                {filter === "completed"
-                  ? "No completed tasks"
-                  : filter === "active"
-                  ? "No active tasks"
-                  : "No tasks"}
-              </h3>
-            </GlassCard>
-          ) : (
-            visibleTodos.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => handleToggle(item.id)}
-                className={`group glass relative flex cursor-pointer flex-col gap-3 rounded-2xl p-3.5 transition-all duration-300 hover:bg-glass-strong sm:flex-row sm:items-center sm:justify-between ${
-                  item.completed ? "opacity-65" : "opacity-100"
-                }`}
-              >
-                {/* Left: Checkbox + Title + Days row */}
-                <div className="flex min-w-0 items-center gap-3">
-                  <button
-                    type="button"
-                    aria-label={item.completed ? "Mark incomplete" : "Mark complete"}
-                    className={`settings-trigger-btn flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border transition-all ${
-                      item.completed
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm reaction-chip-pop"
-                        : "border-foreground/35 bg-background/60 hover:border-primary"
-                    }`}
-                  >
-                    {item.completed && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
-                  </button>
-
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={`text-sm font-medium tracking-tight transition-all duration-300 ${
-                        item.completed
-                          ? "line-through text-muted-foreground"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {item.text}
-                    </p>
-
-                    {/* Schedule Active Days Indicator (e.g. Mon–Fri for GYM) */}
-                    {item.days && item.days.length > 0 && (
-                      <div
-                        className="mt-1.5 flex items-center gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span className="text-[10px] font-medium text-muted-foreground mr-0.5">
-                          {item.repeat === "weekdays"
-                            ? "Weekdays (Mon–Fri)"
-                            : item.repeat === "daily"
-                            ? "Daily"
-                            : item.repeat === "weekends"
-                            ? "Weekends"
-                            : "Days"}:
-                        </span>
-                        {DAY_NAMES.map((name, dIdx) => {
-                          const isActive = item.days?.includes(dIdx);
-                          return (
-                            <button
-                              key={name}
-                              type="button"
-                              onClick={(e) => handleToggleDay(item.id, dIdx, e)}
-                              title={`${name}: ${isActive ? "Alarm active" : "Silent"}`}
-                              className={`h-4 min-w-4 rounded px-1 text-[9px] font-bold transition-all ${
-                                isActive
-                                  ? "bg-primary text-primary-foreground border border-primary shadow-xs"
-                                  : "bg-foreground/8 text-muted-foreground border border-border/60 hover:bg-foreground/15 hover:text-foreground"
-                              }`}
-                            >
-                              {name[0]}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+        {/* ================================================================= */}
+        {/* 2. 12-COLUMN BENTO WORKSPACE: CAPTURE STUDIO + TASK BOARD         */}
+        {/* ================================================================= */}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          {/* Left Rail (5 cols): Integrated Capture Studio (Auto Plan + Quick Add) */}
+          <GlassCard
+            variant="panel"
+            padding="none"
+            style={{ "--box-delay": "50ms" } as CSSProperties}
+            className="frost-panel box-lens-open space-y-4 border border-glass-edge p-5 lg:col-span-5"
+          >
+            {/* Auto Plan Section */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    Auto Plan
+                  </h2>
                 </div>
+                <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  Smart NLP
+                </span>
+              </div>
 
-                {/* Right: Alarm, Badges & Action Buttons */}
-                <div
-                  className="flex shrink-0 items-center gap-2 self-end sm:self-auto"
-                  onClick={(e) => e.stopPropagation()}
+              <Textarea
+                value={rawPlanText}
+                onChange={(e) => setRawPlanText(e.target.value)}
+                placeholder="e.g. Do yoga at 6am, or go to the gym daily except Saturday and Sunday..."
+                className="glass glass-scroll min-h-[112px] w-full resize-none rounded-2xl border-glass-edge p-3.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary/50"
+              />
+
+              <div className="flex items-center justify-between gap-3">
+                {rawPlanText.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRawPlanText("")}
+                    className="settings-trigger-btn h-8 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Clear
+                  </Button>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">
+                    Splits schedules, habits &amp; times
+                  </span>
+                )}
+
+                <Button
+                  type="button"
+                  onClick={handleRunAutoPlan}
+                  disabled={isPlanning || !rawPlanText.trim()}
+                  className="btn-ink liquid-press settings-trigger-btn relative inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-4 text-xs font-bold text-primary-foreground shadow-md transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  {/* Alarm indicator button */}
-                  {item.alarmTime ? (
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleAlarm(item.id, e)}
-                      title={item.alarmEnabled ? `Alarm active at ${item.alarmTime}` : "Alarm paused"}
-                      className={`settings-trigger-btn inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all ${
-                        item.alarmEnabled
-                          ? item.alarmFired
-                            ? "border border-amber-500/45 bg-amber-500/20 text-amber-900 dark:text-amber-300"
-                            : "border border-cyan-600/40 dark:border-cyan-500/40 bg-cyan-500/18 text-cyan-800 dark:text-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.2)]"
-                          : "border border-border/60 bg-foreground/8 text-muted-foreground opacity-75"
-                      }`}
-                    >
-                      {item.alarmEnabled ? (
-                        <Bell className="h-3 w-3 animate-pulse" />
-                      ) : (
-                        <BellOff className="h-3 w-3" />
-                      )}
-                      <span>{item.alarmTime}</span>
-                    </button>
-                  ) : null}
-
-                  {/* Habit vs Task Indicator Pill */}
-                  <span
-                    className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      item.itemType === "habit" || (item.repeat && item.repeat !== "none")
-                        ? "border border-cyan-600/35 dark:border-cyan-500/35 bg-cyan-500/18 text-cyan-900 dark:text-cyan-300"
-                        : "border border-slate-500/35 bg-slate-500/18 text-slate-800 dark:text-slate-300"
-                    }`}
-                  >
-                    {item.itemType === "habit" || (item.repeat && item.repeat !== "none") ? "Habit" : "Task"}
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300 dark:text-cyan-600" />
+                  <span className="font-bold">
+                    {isPlanning ? "Planning..." : "Auto Plan"}
                   </span>
-
-                  {/* Estimated Duration Badge */}
-                  {item.estimatedTime && (
-                    <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border/60 bg-foreground/8 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      <Clock className="h-2.5 w-2.5 opacity-70" />
-                      {item.estimatedTime}
-                    </span>
-                  )}
-
-                  {/* High-Contrast Priority Indicator Pill */}
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${
-                      item.priority === "high"
-                        ? "border border-rose-500/45 bg-rose-500/20 text-rose-800 dark:text-rose-300"
-                        : item.priority === "medium"
-                        ? "border border-amber-600/35 dark:border-amber-500/40 bg-amber-500/25 text-amber-950 dark:text-amber-300 font-bold shadow-xs"
-                        : "border border-slate-500/40 bg-slate-500/20 text-slate-800 dark:text-slate-300"
-                    }`}
-                  >
-                    {item.priority}
-                  </span>
-
-                  {/* Edit Button */}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      handlePopupSound(true);
-                      setEditingTodo({ ...item });
-                      setEditPopupOpen(true);
-                    }}
-                    className="settings-trigger-btn h-7 w-7 rounded-lg text-muted-foreground opacity-80 hover:bg-foreground/10 hover:opacity-100 hover:text-foreground"
-                    title="Edit task"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </Button>
-
-                  {/* Delete Button */}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => handleDelete(item.id, e)}
-                    className="settings-trigger-btn h-7 w-7 rounded-lg text-muted-foreground opacity-80 hover:bg-rose-500/15 hover:opacity-100 hover:text-rose-600 dark:hover:text-rose-400"
-                    title="Delete task"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                </Button>
               </div>
-            ))
-          )}
+            </div>
+
+            {/* Integrated Divider + Quick Direct Entry */}
+            <div className="space-y-2.5 border-t border-glass-edge/60 pt-4">
+              <label className="block text-xs font-semibold tracking-tight text-foreground">
+                Quick Add
+              </label>
+              <form
+                onSubmit={handleQuickAdd}
+                className="glass-input flex items-center gap-1.5 rounded-2xl border border-glass-edge p-1.5"
+              >
+                <Input
+                  value={quickText}
+                  onChange={(e) => setQuickText(e.target.value)}
+                  placeholder="Add task directly (e.g. Meeting at 4pm)..."
+                  className="h-9 min-w-0 flex-1 border-none bg-transparent px-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+
+                <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="settings-trigger-btn h-8 shrink-0 gap-1.5 rounded-xl border border-border/50 bg-foreground/5 px-2.5 text-xs font-semibold text-foreground hover:bg-foreground/10"
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          quickPriority === "high"
+                            ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]"
+                            : quickPriority === "medium"
+                            ? "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]"
+                            : "bg-slate-400"
+                        }`}
+                      />
+                      <span className="capitalize">{quickPriority}</span>
+                      <ChevronDown className="h-3 w-3 opacity-60" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={8}
+                    className="settings-popover glass z-[80] w-36 rounded-2xl p-1.5"
+                  >
+                    <DropdownMenuLabel className="px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                      Priority
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem
+                      onClick={() => setQuickPriority("high")}
+                      className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300"
+                    >
+                      <span className="h-2 w-2 rounded-full bg-rose-500" />
+                      <span>High</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setQuickPriority("medium")}
+                      className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-amber-900 dark:text-amber-300"
+                    >
+                      <span className="h-2 w-2 rounded-full bg-amber-500" />
+                      <span>Medium</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setQuickPriority("low")}
+                      className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    >
+                      <span className="h-2 w-2 rounded-full bg-slate-400" />
+                      <span>Low</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={!quickText.trim()}
+                  className="btn-ink settings-trigger-btn h-8 w-8 shrink-0 rounded-xl p-0 text-primary-foreground disabled:opacity-50"
+                  aria-label="Add task"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </form>
+            </div>
+          </GlassCard>
+
+          {/* Right Stage (7 cols): Unified Task & Habit Matrix Board */}
+          <GlassCard
+            variant="panel"
+            padding="none"
+            style={{ "--box-delay": "90ms" } as CSSProperties}
+            className="frost-panel box-lens-open flex min-h-[330px] flex-col border border-glass-edge p-5 lg:col-span-7"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-glass-edge/60 pb-3.5">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  {filter === "all"
+                    ? "All Items"
+                    : filter === "habits"
+                    ? "Active Habits"
+                    : filter === "tasks"
+                    ? "Active Tasks"
+                    : "Completed"}
+                </h2>
+                <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  {visibleTodos.length} shown
+                </span>
+              </div>
+              {priorityFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setPriorityFilter("all")}
+                  className="text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  Clear filter
+                </button>
+              )}
+            </div>
+
+            <div ref={taskStageRef} className="mt-4 flex flex-1 flex-col gap-2.5">
+              {visibleTodos.length === 0 ? (
+                <div className="my-auto flex flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge/60 bg-glass/20 px-4 py-12 text-center text-muted-foreground">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border/60 bg-foreground/5 text-muted-foreground">
+                    <CheckCircle2 className="h-5 w-5 opacity-60" />
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold text-foreground">
+                    {filter === "completed"
+                      ? "No completed tasks"
+                      : filter === "habits"
+                      ? "No active habits"
+                      : "No tasks"}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Use Auto Plan or Quick Add to organize your schedule.
+                  </p>
+                </div>
+              ) : (
+                visibleTodos.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => handleToggle(item.id)}
+                    className={`group relative flex cursor-pointer flex-col gap-3 rounded-2xl border border-glass-edge/70 bg-glass/35 p-3.5 transition-all duration-300 hover:bg-glass/60 sm:flex-row sm:items-center sm:justify-between ${
+                      item.completed ? "opacity-65" : "opacity-100"
+                    }`}
+                  >
+                    {/* Left: Checkbox + Title + Days row */}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        aria-label={item.completed ? "Mark incomplete" : "Mark complete"}
+                        className={`settings-trigger-btn flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border transition-all ${
+                          item.completed
+                            ? "border-primary bg-primary text-primary-foreground shadow-sm reaction-chip-pop"
+                            : "border-foreground/35 bg-background/60 hover:border-primary"
+                        }`}
+                      >
+                        {item.completed && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
+                      </button>
+
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-sm font-medium tracking-tight transition-all duration-300 ${
+                            item.completed
+                              ? "line-through text-muted-foreground"
+                              : "text-foreground"
+                          }`}
+                        >
+                          {item.text}
+                        </p>
+
+                        {/* Schedule Active Days Indicator */}
+                        {item.days && item.days.length > 0 && (
+                          <div
+                            className="mt-1.5 flex items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span className="mr-0.5 text-[10px] font-medium text-muted-foreground">
+                              {item.repeat === "weekdays"
+                                ? "Weekdays (Mon–Fri)"
+                                : item.repeat === "daily"
+                                ? "Daily"
+                                : item.repeat === "weekends"
+                                ? "Weekends"
+                                : "Days"}:
+                            </span>
+                            {DAY_NAMES.map((name, dIdx) => {
+                              const isActive = item.days?.includes(dIdx);
+                              return (
+                                <button
+                                  key={name}
+                                  type="button"
+                                  onClick={(e) => handleToggleDay(item.id, dIdx, e)}
+                                  title={`${name}: ${isActive ? "Alarm active" : "Silent"}`}
+                                  className={`h-4 min-w-4 rounded px-1 text-[9px] font-bold transition-all ${
+                                    isActive
+                                      ? "bg-primary text-primary-foreground border border-primary shadow-xs"
+                                      : "bg-foreground/8 text-muted-foreground border border-border/60 hover:bg-foreground/15 hover:text-foreground"
+                                  }`}
+                                >
+                                  {name[0]}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right: Alarm, Badges & Action Buttons */}
+                    <div
+                      className="flex shrink-0 items-center gap-2 self-end sm:self-auto"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {item.alarmTime ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleAlarm(item.id, e)}
+                          title={item.alarmEnabled ? `Alarm active at ${item.alarmTime}` : "Alarm paused"}
+                          className={`settings-trigger-btn inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all ${
+                            item.alarmEnabled
+                              ? item.alarmFired
+                                ? "border border-amber-500/45 bg-amber-500/20 text-amber-900 dark:text-amber-300"
+                                : "border border-cyan-600/40 dark:border-cyan-500/40 bg-cyan-500/18 text-cyan-800 dark:text-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.2)]"
+                              : "border border-border/60 bg-foreground/8 text-muted-foreground opacity-75"
+                          }`}
+                        >
+                          {item.alarmEnabled ? (
+                            <Bell className="h-3 w-3 animate-pulse" />
+                          ) : (
+                            <BellOff className="h-3 w-3" />
+                          )}
+                          <span>{item.alarmTime}</span>
+                        </button>
+                      ) : null}
+
+                      <span
+                        className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          item.itemType === "habit" || (item.repeat && item.repeat !== "none")
+                            ? "border border-cyan-600/35 dark:border-cyan-500/35 bg-cyan-500/18 text-cyan-900 dark:text-cyan-300"
+                            : "border border-slate-500/35 bg-slate-500/18 text-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        {item.itemType === "habit" || (item.repeat && item.repeat !== "none") ? "Habit" : "Task"}
+                      </span>
+
+                      {item.estimatedTime && (
+                        <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border/60 bg-foreground/8 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          <Clock className="h-2.5 w-2.5 opacity-70" />
+                          {item.estimatedTime}
+                        </span>
+                      )}
+
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${
+                          item.priority === "high"
+                            ? "border border-rose-500/45 bg-rose-500/20 text-rose-800 dark:text-rose-300"
+                            : item.priority === "medium"
+                            ? "border border-amber-600/35 dark:border-amber-500/40 bg-amber-500/25 text-amber-950 dark:text-amber-300 font-bold shadow-xs"
+                            : "border border-slate-500/40 bg-slate-500/20 text-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        {item.priority}
+                      </span>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          handlePopupSound(true);
+                          setEditingTodo({ ...item });
+                          setEditPopupOpen(true);
+                        }}
+                        className="settings-trigger-btn h-7 w-7 rounded-lg text-muted-foreground opacity-80 hover:bg-foreground/10 hover:opacity-100 hover:text-foreground"
+                        title="Edit task"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => handleDelete(item.id, e)}
+                        className="settings-trigger-btn h-7 w-7 rounded-lg text-muted-foreground opacity-80 hover:bg-rose-500/15 hover:opacity-100 hover:text-rose-600 dark:hover:text-rose-400"
+                        title="Delete task"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </GlassCard>
         </div>
       </div>
 
