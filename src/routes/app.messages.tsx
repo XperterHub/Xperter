@@ -11,6 +11,15 @@ import {
   MicOff,
   VideoOff,
   ArrowLeft,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+  Cloud,
+  CornerUpLeft,
+  FileText,
+  Film,
+  HardDrive,
+  Image as ImageIcon,
   X,
   Check,
   Plus,
@@ -22,9 +31,14 @@ import {
   UserPlus,
   Users,
   Megaphone,
+  MoreHorizontal,
   MoreVertical,
+  Music2,
+  Paperclip,
   Info,
   MinusCircle,
+  Smile,
+  SmilePlus,
   XCircle,
   Loader2,
 } from "lucide-react";
@@ -56,6 +70,17 @@ import {
   triggerSettingsHaptic,
 } from "@/components/SettingsControl";
 import { listAllDictionaryAccounts, signInWithGoogle, useAuthState } from "@/lib/auth";
+import {
+  detectChatMediaKind,
+  getActiveMediaStorageMode,
+  storeChatMediaAsset,
+} from "@/lib/chat-media-storage";
+import {
+  ChatAttachmentPreview,
+  useResolvedChatMedia,
+} from "@/components/messages/ChatMediaViews";
+import { connectGoogleAccountForDrive } from "@/lib/google-drive-vault";
+import { animateLiquidPill } from "@/components/track-page/track-motion";
 import {
   createConversationBetweenUsers,
   searchUsersInFirestore,
@@ -191,6 +216,24 @@ const EXTRA_REACTIONS = [
   { emoji: "🙏", label: "Thanks" },
 ];
 
+function renderHighlightedText(content: string, queryText: string) {
+  const cleanQ = queryText.trim();
+  if (!cleanQ) return content;
+  const escaped = cleanQ.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const splitRegex = new RegExp(`(${escaped})`, "gi");
+  const lowerQ = cleanQ.toLowerCase();
+  const parts = content.split(splitRegex);
+  return parts.map((part, i) =>
+    part.toLowerCase() === lowerQ ? (
+      <mark key={i} className="rounded bg-chart-2/30 px-0.5 text-current">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
 const nowTime = () =>
   new Date()
     .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -206,15 +249,6 @@ function toMillis(ts: unknown): number {
     if (!isNaN(parsed)) return parsed;
   }
   return Date.now();
-}
-
-function readBlobAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 /* Custom 2D theme-oriented vector icons crafted for Lumen */
@@ -366,6 +400,7 @@ const WAVEFORM_BARS = [
 ];
 
 function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number }) {
+  const resolved = useResolvedChatMedia(src, "audio/webm");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -374,7 +409,7 @@ function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number
   const togglePlay = (e: React.MouseEvent) => {
     e.stopPropagation();
     const el = audioRef.current;
-    if (!el) return;
+    if (!el || !resolved.src) return;
     if (playing) {
       el.pause();
       setPlaying(false);
@@ -407,12 +442,12 @@ function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="flex min-w-[210px] items-center gap-2.5 py-0.5 sm:min-w-[240px]"
+      className="flex min-w-[210px] items-center gap-2.5 py-0.5 sm:min-w-[250px]"
     >
-      {src && (
+      {resolved.src && (
         <audio
           ref={audioRef}
-          src={src}
+          src={resolved.src}
           onTimeUpdate={(e) => {
             const el = e.currentTarget;
             if (el.duration > 0) setProgress(el.currentTime / el.duration);
@@ -427,7 +462,7 @@ function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number
         type="button"
         onClick={togglePlay}
         aria-label={playing ? "Pause voice note" : "Play voice note"}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-current/20 bg-background/25 transition-transform active:scale-95"
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-current/20 bg-background/25 transition-transform active:scale-95"
       >
         {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
       </button>
@@ -454,11 +489,18 @@ function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number
             );
           })}
         </div>
-        <div className="flex items-center justify-between text-[10px] opacity-75">
+        <div className="flex items-center justify-between gap-2 text-[10px] opacity-75">
           <span className="tabular-nums">
             {playing || progress > 0 ? `${fmt(currentSec)} / ${fmt(duration)}` : fmt(duration)}
           </span>
-          <span>Voice note</span>
+          <span className="inline-flex items-center gap-1">
+            {resolved.storageTarget === "google_drive" ? (
+              <Cloud className="h-2.5 w-2.5" />
+            ) : (
+              <HardDrive className="h-2.5 w-2.5" />
+            )}
+            <span>{resolved.storageTarget === "google_drive" ? "Drive" : "Device"}</span>
+          </span>
         </div>
       </div>
 
@@ -466,7 +508,7 @@ function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number
         type="button"
         onClick={cycleRate}
         aria-label={`Playback speed ${rate}x`}
-        className="rounded-full border border-current/20 bg-background/20 px-2 py-0.5 text-[10px] font-semibold tabular-nums transition-colors hover:bg-background/35"
+        className="cursor-pointer rounded-full border border-current/20 bg-background/20 px-2 py-0.5 text-[10px] font-semibold tabular-nums transition-colors hover:bg-background/35"
       >
         {rate}x
       </button>
@@ -507,6 +549,12 @@ function Avatar({
     </div>
   );
 }
+
+const COMPOSER_EMOJIS = [
+  "😀", "😂", "❤️", "🔥", "👍", "🙏",
+  "😊", "🎉", "👏", "💯", "✨", "🚀",
+  "😮", "😢", "🤝", "⭐", "🫡", "🥳",
+] as const;
 
 type FolderFilter = "all" | "unread" | "groups";
 
@@ -762,6 +810,16 @@ function Messages() {
   const [contextMenuMsgId, setContextMenuMsgId] = useState<string | null>(null);
 
   const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [lightboxMedia, setLightboxMedia] = useState<{ src: string; title: string } | null>(null);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [threadMatchIdx, setThreadMatchIdx] = useState(0);
+  const [isDraggingOverChat, setIsDraggingOverChat] = useState(false);
+  const [mediaUploadProgress, setMediaUploadProgress] = useState<number | null>(null);
+  const [mediaUploadLabel, setMediaUploadLabel] = useState<string | null>(null);
+  const [mediaAccept, setMediaAccept] = useState<string>("*/*");
+  const [storageMode, setStorageMode] = useState(() => getActiveMediaStorageMode());
   const [incomingCall, setIncomingCall] = useState<CallDocData | null>(null);
   const [activeCallSession, setActiveCallSession] = useState<{
     convId: string;
@@ -773,6 +831,46 @@ function Messages() {
     incomingData?: CallDocData;
   } | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
+  const discardRecordRef = useRef(false);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const composerInputRef = useRef<HTMLInputElement | null>(null);
+  const folderPillRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const refreshStorage = () => setStorageMode(getActiveMediaStorageMode());
+    refreshStorage();
+    window.addEventListener("focus", refreshStorage);
+    window.addEventListener("storage", refreshStorage);
+    return () => {
+      window.removeEventListener("focus", refreshStorage);
+      window.removeEventListener("storage", refreshStorage);
+    };
+  }, []);
+
+  useEffect(() => {
+    const idx = folder === "all" ? 0 : folder === "unread" ? 1 : 2;
+    animateLiquidPill(folderPillRef.current, idx, false);
+  }, [folder]);
+
+  const handleLinkDriveStorage = async () => {
+    if (storageMode.isAppBuild) {
+      toast.info("App mode active · Media assets save directly on local device storage");
+      return;
+    }
+    if (storageMode.driveLinked) {
+      toast.success("Google Drive linked · Images, videos & audio save in your Google account");
+      return;
+    }
+    if (!user) return;
+    try {
+      await connectGoogleAccountForDrive(user.uid);
+      setStorageMode(getActiveMediaStorageMode());
+      toast.success("Google Drive linked · Chat media will store in your Drive");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not link Google Drive");
+    }
+  };
 
   // Listen in real time for incoming WebRTC calls directed to current user
   useEffect(() => {
@@ -1820,7 +1918,9 @@ function Messages() {
   };
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (typeof endRef.current?.scrollIntoView === "function") {
+      endRef.current.scrollIntoView({ behavior: "smooth" });
+    }
   }, [activeMsgs.length, activeId]);
 
   const persistMessage = async (
@@ -2043,91 +2143,99 @@ function Messages() {
     setContextMenuMsgId(null);
   };
 
-  const compressImageFile = async (file: File, maxWidth = 1280, quality = 0.8): Promise<{ dataUrl: string; sizeStr: string }> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
-          let width = img.width;
-          let height = img.height;
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            const rawUrl = e.target?.result as string;
-            resolve({ dataUrl: rawUrl, sizeStr: `${Math.round(file.size / 1024)} KB` });
-            return;
-          }
-          ctx.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL("image/jpeg", quality);
-          const approxBytes = Math.round((dataUrl.length * 3) / 4);
-          const sizeStr = approxBytes > 1024 * 1024
-            ? `${(approxBytes / (1024 * 1024)).toFixed(1)} MB`
-            : `${Math.max(1, Math.round(approxBytes / 1024))} KB`;
-          resolve({ dataUrl, sizeStr });
-        };
-        img.src = e.target?.result as string;
-      };
-      reader.readAsDataURL(file);
-    });
+  const uploadChatFiles = async (files: FileList | File[]) => {
+    const fileArr = Array.from(files);
+    if (fileArr.length === 0 || !active || !user) return;
+
+    setComposerMenuOpen(false);
+    const currentReplyId = replyTo?.id;
+    let draftTextUsed = false;
+
+    for (let idx = 0; idx < fileArr.length; idx++) {
+      const file = fileArr[idx];
+      if (!file) continue;
+
+      const mediaKind = detectChatMediaKind(file.name, file.type);
+      const targetInfo = getActiveMediaStorageMode();
+      setMediaUploadLabel(
+        `${file.name} · ${targetInfo.target === "google_drive" ? "Saving to Google Drive" : "Saving on device"}`,
+      );
+      setMediaUploadProgress(12);
+
+      try {
+        const stored = await storeChatMediaAsset({
+          fileOrBlob: file,
+          fileName: file.name,
+          mimeType: file.type,
+          uid: user.uid,
+          onProgress: (pct) => setMediaUploadProgress(pct),
+        });
+
+        const captionText = !draftTextUsed ? text.trim() : "";
+        if (!draftTextUsed && captionText) {
+          draftTextUsed = true;
+          setText("");
+        }
+        if (idx === 0 && currentReplyId) {
+          setReplyTo(null);
+        }
+
+        await persistMessage(active.id, {
+          kind: "attachment",
+          ...(captionText ? { text: captionText } : {}),
+          ...(idx === 0 && currentReplyId ? { replyToId: currentReplyId } : {}),
+          attachment: {
+            name: stored.name.slice(0, BLUEPRINT_LIMITS.MAX_ATTACHMENT_NAME_LENGTH),
+            size: stored.sizeFormatted.slice(0, BLUEPRINT_LIMITS.MAX_ATTACHMENT_SIZE_LENGTH),
+            url: stored.url,
+            isImage: stored.isImage,
+          },
+        });
+
+        const targetLabel =
+          stored.storageTarget === "google_drive" ? "Google Drive" : "local device";
+        const kindLabel =
+          mediaKind === "image"
+            ? "Photo"
+            : mediaKind === "video"
+              ? "Video"
+              : mediaKind === "audio"
+                ? "Audio"
+                : "File";
+        toast.success(`${kindLabel} sent · Stored in ${targetLabel}`);
+      } catch {
+        toast.error(`Could not attach ${file.name}`);
+      }
+    }
+
+    setMediaUploadProgress(null);
+    setMediaUploadLabel(null);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !active || !user) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const picked = Array.from(files);
     e.target.value = "";
+    await uploadChatFiles(picked);
+  };
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Please choose a file under 5 MB");
-      return;
-    }
-
-    const isImage = file.type.startsWith("image/");
-    let dataUrl: string;
-    let size: string;
-
-    try {
-      if (isImage) {
-        const compressed = await compressImageFile(file);
-        dataUrl = compressed.dataUrl;
-        size = compressed.sizeStr;
-      } else {
-        dataUrl = await readBlobAsDataUrl(file);
-        size =
-          file.size > 1024 * 1024
-            ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-            : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+  const openPickedMediaKind = (accept: string) => {
+    setMediaAccept(accept);
+    setComposerMenuOpen(false);
+    setTimeout(() => {
+      if (fileInputRef.current) {
+        fileInputRef.current.accept = accept;
+        fileInputRef.current.click();
       }
+    }, 0);
+  };
 
-      const currentText = text.trim();
-      const currentReplyId = replyTo?.id;
-      setText("");
-      setReplyTo(null);
-      setComposerMenuOpen(false);
-
-      await persistMessage(active.id, {
-        kind: "attachment",
-        text: currentText || undefined,
-        replyToId: currentReplyId,
-        attachment: {
-          name: file.name.slice(0, BLUEPRINT_LIMITS.MAX_ATTACHMENT_NAME_LENGTH),
-          size,
-          url: dataUrl,
-          isImage,
-        },
-      });
-      toast.success(isImage ? "Photo sent" : "File sent");
-    } catch {
-      toast.error("Could not attach file");
-    }
+  const handleCreateSavedNotesChat = async () => {
+    if (!user) return;
+    handleNewChatOpenChange(false);
+    await ensureConversationWithFriend(user.lumenId, `${user.name} (Saved Notes)`, user.uid);
+    toast.success("Opened Saved Notes");
   };
 
   const createPoll = async (e: React.FormEvent) => {
@@ -2969,9 +3077,15 @@ function Messages() {
     toast.success(`Forwarded to ${target?.name ?? "conversation"}`);
   };
 
+  const cancelRecord = () => {
+    discardRecordRef.current = true;
+    recRef.current?.stop();
+  };
+
   const toggleRecord = async () => {
     if (!active || !user) return;
     if (recording) {
+      discardRecordRef.current = false;
       recRef.current?.stop();
       return;
     }
@@ -2991,25 +3105,55 @@ function Messages() {
       const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       const chunks: Blob[] = [];
       const startedAt = Date.now();
-      rec.ondataavailable = (e) => chunks.push(e.data);
+      discardRecordRef.current = false;
+      setRecordingSeconds(0);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingSeconds((s) => s + 1);
+      }, 1000);
+
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
       rec.onstop = async () => {
+        if (recordingTimerRef.current) {
+          clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+        }
         stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
-        const blob = new Blob(chunks, { type: "audio/webm" });
-        if (blob.size > 5 * 1024 * 1024) {
-          toast.error("Voice note is too large (maximum 5 MB)");
+        setRecordingSeconds(0);
+
+        if (discardRecordRef.current) {
+          discardRecordRef.current = false;
+          toast.info("Voice note discarded");
           return;
         }
-        const dataUrl = await readBlobAsDataUrl(blob);
+
+        const resolvedType = mimeType || "audio/webm";
+        const blob = new Blob(chunks, { type: resolvedType });
+        const ext = resolvedType.includes("mp4") ? "m4a" : "webm";
+        const storedVoice = await storeChatMediaAsset({
+          fileOrBlob: blob,
+          fileName: `voice_${Date.now()}.${ext}`,
+          mimeType: resolvedType,
+          uid: user.uid,
+          isVoiceNote: true,
+        });
         const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
         const currentReplyId = replyTo?.id;
         setReplyTo(null);
         await persistMessage(active.id, {
           kind: "voice",
-          audioUrl: dataUrl,
+          audioUrl: storedVoice.url,
           audioDuration: durationSec,
-          replyToId: currentReplyId,
+          ...(currentReplyId ? { replyToId: currentReplyId } : {}),
         });
+        toast.success(
+          storedVoice.storageTarget === "google_drive"
+            ? "Voice note saved to Google Drive"
+            : "Voice note saved on device",
+        );
       };
       rec.start();
       recRef.current = rec;
@@ -3040,22 +3184,54 @@ function Messages() {
     [activeMsgs, active?.pinnedMsgId],
   );
 
-  const visibleMessages = useMemo(() => {
-    if (!threadQuery.trim()) return activeMsgs;
-    const tq = threadQuery.toLowerCase();
-    return activeMsgs.filter(
-      (m) =>
-        m.text?.toLowerCase().includes(tq) ||
-        m.poll?.question.toLowerCase().includes(tq) ||
-        m.attachment?.name.toLowerCase().includes(tq),
-    );
+  const threadMatchIds = useMemo(() => {
+    const tq = threadQuery.trim().toLowerCase();
+    if (!tq) return [];
+    return activeMsgs
+      .filter(
+        (m) =>
+          m.text?.toLowerCase().includes(tq) ||
+          m.poll?.question.toLowerCase().includes(tq) ||
+          m.attachment?.name.toLowerCase().includes(tq),
+      )
+      .map((m) => m.id);
   }, [activeMsgs, threadQuery]);
+
+  const visibleMessages = useMemo(() => activeMsgs, [activeMsgs]);
 
   const scrollToMessage = (id: string) => {
     const el = msgRefs.current[id];
-    if (el) {
+    if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
+    setHighlightedMsgId(id);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedMsgId((curr) => (curr === id ? null : curr));
+    }, 1600);
+  };
+
+  const jumpThreadSearchMatch = (delta: number) => {
+    if (threadMatchIds.length === 0) return;
+    const nextIdx = (threadMatchIdx + delta + threadMatchIds.length) % threadMatchIds.length;
+    setThreadMatchIdx(nextIdx);
+    const targetId = threadMatchIds[nextIdx];
+    if (targetId) scrollToMessage(targetId);
+  };
+
+  useEffect(() => {
+    setThreadMatchIdx(0);
+    if (threadQuery.trim() && threadMatchIds.length > 0) {
+      const firstId = threadMatchIds[0];
+      if (firstId) scrollToMessage(firstId);
+    }
+  }, [threadQuery]);
+
+  const startReplyTo = (m: Msg) => {
+    setReplyTo(m);
+    setEditingMsg(null);
+    setContextMenuMsgId(null);
+    setTimeout(() => composerInputRef.current?.focus(), 20);
   };
 
   if (authReady && !user) {
@@ -3104,89 +3280,167 @@ function Messages() {
 
   const isGroupPopover = folder === "groups" || newChatMode === "group";
 
+  const storagePillText = storageMode.isAppBuild
+    ? "App Local"
+    : storageMode.driveLinked
+      ? "Drive Sync"
+      : "Link Drive";
+  const formatRecDuration = (secs: number) =>
+    `${Math.floor(secs / 60)}:${secs % 60 < 10 ? "0" : ""}${secs % 60}`;
+
   return (
     <div
       onClick={() => {
         setContextMenuMsgId(null);
         setReactionPopupMsgId(null);
         setMoreEmojisMsgId(null);
+        setEmojiPickerOpen(false);
       }}
-      className="flex h-full min-h-0 flex-col gap-3 md:flex-row md:gap-4"
+      className="mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-col md:pl-14"
     >
-      {/* Left Sidebar: Clean Minimalist Chat List */}
       <GlassCard
-        as="section"
+        as="div"
         variant="panel"
-        padding="sm"
-        className={`frost-panel relative flex h-full min-h-0 w-full flex-col md:w-72 lg:w-80 ${
-          active ? "hidden md:flex" : "flex"
-        }`}
+        padding="none"
+        className="frost-panel box-lens-open relative flex h-full min-h-0 flex-1 overflow-hidden"
       >
-        <div className="flex min-h-11 w-full items-center justify-between gap-2 pl-13 pr-1 sm:pl-14">
-          <h1 className="min-w-0 truncate text-2xl sm:text-3xl">Messages</h1>
-        </div>
+        {/* Left Sidebar: Clean WhatsApp-Style Chat List */}
+        <section
+          aria-label="Conversations sidebar"
+          className={`relative flex h-full min-h-0 w-full shrink-0 flex-col border-glass-edge md:w-[320px] md:border-r lg:w-[356px] ${
+            active ? "hidden md:flex" : "flex"
+          }`}
+        >
+          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-glass-edge pl-13 pr-3 sm:pl-14 md:pl-4 md:pr-3.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                Messages
+              </h1>
+              <button
+                type="button"
+                data-testid="messages-storage-pill"
+                onClick={handleLinkDriveStorage}
+                title={
+                  storageMode.isAppBuild
+                    ? "Packaged app detected · Media saves locally on your device"
+                    : storageMode.driveLinked
+                      ? "Connected · Media uploads directly to Google Drive"
+                      : "Connect Google Drive for cloud media storage"
+                }
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  storageMode.isAppBuild
+                    ? "border-chart-2/30 bg-chart-2/15 text-chart-2"
+                    : storageMode.driveLinked
+                      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "border-glass-edge bg-glass text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {storageMode.isAppBuild ? (
+                  <HardDrive className="h-3 w-3 shrink-0" />
+                ) : (
+                  <Cloud className="h-3 w-3 shrink-0" />
+                )}
+                <span>{storagePillText}</span>
+              </button>
+            </div>
 
-        <div className="glass-input mt-3.5 flex items-center gap-2 rounded-xl px-3 py-2">
-          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search chats"
-            aria-label="Search contacts"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-faint"
-          />
-          {q && (
             <button
               type="button"
-              onClick={() => setQ("")}
-              aria-label="Clear search"
-              className="text-muted-foreground hover:text-foreground"
+              onClick={() => handleNewChatOpenChange(true)}
+              title="New conversation & actions"
+              aria-label="New conversation & actions"
+              className="group glass settings-trigger-btn relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/90 hover:text-foreground"
             >
-              <X className="h-3.5 w-3.5" />
+              <Plus
+                className={`h-4.5 w-4.5 transition-transform duration-300 ${
+                  newChatOpen ? "rotate-45" : "rotate-0"
+                }`}
+              />
             </button>
-          )}
-        </div>
-
-        {/* Clean 3-Tab Filter */}
-        <div className="mt-2.5 flex items-center gap-1 rounded-full bg-glass p-1 text-xs">
-          {(
-            [
-              ["all", "All"],
-              ["unread", "Unread"],
-              ["groups", "Groups"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setFolder(key);
-                setNewChatMode(key === "groups" ? "group" : "friend");
-              }}
-              className={`flex-1 rounded-full py-1 font-medium transition-all ${
-                folder === key
-                  ? "btn-ink shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {list.length === 0 ? (
-          <div className="mt-6 flex flex-1 flex-col items-center justify-center px-4 pb-14 text-center">
-            <p className="text-sm font-medium text-foreground/85">
-              {folder === "groups" ? "No groups yet" : "No conversations yet"}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {folder === "groups"
-                ? "Tap the + button below to create a new group space."
-                : "Tap the + button below to add a friend by User ID."}
-            </p>
           </div>
-        ) : (
-          <ul className="glass-scroll mt-3 flex-1 space-y-1 overflow-y-auto pb-16 sm:mt-3.5">
+
+          <div className="px-3 pt-3 sm:px-3.5">
+            <div className="glass-input flex items-center gap-2 rounded-xl px-3 py-2">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search or start chat"
+                aria-label="Search contacts"
+                className="w-full bg-transparent text-sm outline-none placeholder:text-faint"
+              />
+              {q && (
+                <button
+                  type="button"
+                  onClick={() => setQ("")}
+                  aria-label="Clear search"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Segmented Liquid 3-Tab Filter */}
+            <div className="liquid-tab-bar relative mt-2.5 grid grid-cols-3 rounded-full bg-glass p-1 text-xs">
+              <div
+                ref={folderPillRef}
+                aria-hidden="true"
+                className="liquid-tab-pill"
+                style={{ width: "calc((100% - 8px) / 3)" }}
+              />
+              {(
+                [
+                  ["all", "All"],
+                  ["unread", "Unread"],
+                  ["groups", "Groups"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setFolder(key);
+                    setNewChatMode(key === "groups" ? "group" : "friend");
+                  }}
+                  className={`relative z-10 rounded-full py-1.5 font-medium transition-colors ${
+                    folder === key
+                      ? "text-white dark:text-[#111316]"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {list.length === 0 ? (
+            <div className="mt-4 flex flex-1 flex-col items-center justify-center px-5 pb-10 text-center">
+              <p className="text-sm font-medium text-foreground/85">
+                {folder === "groups" ? "No groups yet" : "No conversations yet"}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCreateSavedNotesChat}
+                  className="glass-input liquid-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium hover:bg-glass-strong"
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                  <span>Saved Notes</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNewChatOpenChange(true)}
+                  className="btn-ink liquid-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{folder === "groups" ? "New Group" : "New Chat"}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <ul className="glass-scroll mt-2.5 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4 sm:px-3">
             {list.map((c) => {
               const chatMsgs = messagesByChat[c.id] ?? [];
               const last = chatMsgs[chatMsgs.length - 1];
@@ -3272,23 +3526,6 @@ function Messages() {
           </ul>
         )}
 
-        {/* Bottom-Right + Button */}
-        <div className="absolute bottom-3.5 right-3.5 z-30">
-          <button
-            type="button"
-            onClick={() => handleNewChatOpenChange(true)}
-            title="New conversation & actions"
-            aria-label="New conversation & actions"
-            className="group glass settings-trigger-btn relative z-30 flex h-11 w-11 items-center justify-center rounded-full text-foreground/90 hover:text-foreground"
-          >
-            <Plus
-              className={`h-5 w-5 transition-transform duration-300 ${
-                newChatOpen ? "rotate-45" : "rotate-0"
-              }`}
-            />
-          </button>
-        </div>
-
         {/* Big Centered Modal Popup */}
         <RadixDialog.Root open={newChatOpen} onOpenChange={handleNewChatOpenChange}>
           <RadixDialog.Portal>
@@ -3348,6 +3585,21 @@ function Messages() {
                       <div className="min-w-0 flex-1">
                         <p className="text-base font-semibold text-foreground">New contact</p>
                         <p className="text-xs text-muted-foreground sm:text-sm">Add friend by Unique User ID (@LMN-...)</p>
+                      </div>
+                      <span className="text-muted-foreground group-hover:text-foreground text-sm font-medium">→</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCreateSavedNotesChat}
+                      className="group flex w-full items-center gap-4 rounded-2xl border border-glass-edge bg-glass/40 p-4 text-left transition-all hover:bg-glass hover:border-emerald-500/30 hover:shadow-md"
+                    >
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md shadow-emerald-500/25 transition-transform duration-200 group-hover:scale-110">
+                        <Bookmark className="h-6 w-6" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-semibold text-foreground">Saved Notes</p>
+                        <p className="text-xs text-muted-foreground sm:text-sm">Personal space for files, voice notes & links</p>
                       </div>
                       <span className="text-muted-foreground group-hover:text-foreground text-sm font-medium">→</span>
                     </button>
@@ -3783,15 +4035,28 @@ function Messages() {
                         <label className="block text-xs font-medium text-foreground mb-1.5">
                           Category
                         </label>
-                        <select
-                          value={announcementCategory}
-                          onChange={(e) => setAnnouncementCategory(e.target.value as AnnouncementCategory)}
-                          className="glass-input h-11 w-full rounded-xl px-3 text-xs text-foreground outline-none"
-                        >
-                          <option value="update">Platform Update</option>
-                          <option value="feature">New Feature</option>
-                          <option value="security">Security Notice</option>
-                        </select>
+                        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-glass p-1">
+                          {(
+                            [
+                              ["update", "Update"],
+                              ["feature", "Feature"],
+                              ["security", "Security"],
+                            ] as const
+                          ).map(([val, label]) => (
+                            <button
+                              key={val}
+                              type="button"
+                              onClick={() => setAnnouncementCategory(val)}
+                              className={`rounded-lg py-2 text-xs font-medium transition-all ${
+                                announcementCategory === val
+                                  ? "btn-ink shadow-xs"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
@@ -3824,18 +4089,48 @@ function Messages() {
             </RadixDialog.Content>
           </RadixDialog.Portal>
         </RadixDialog.Root>
-      </GlassCard>
+        </section>
 
       {/* Right Chatting Bar */}
       {active ? (
-        <GlassCard
-          as="section"
-          variant="panel"
-          padding="none"
-          className="frost-panel relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+        <section
+          aria-label="Active conversation"
+          onDragOver={(e) => {
+            if (e.dataTransfer?.types?.includes("Files")) {
+              e.preventDefault();
+              setIsDraggingOverChat(true);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsDraggingOverChat(false);
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDraggingOverChat(false);
+            if (e.dataTransfer?.files?.length) {
+              void uploadChatFiles(Array.from(e.dataTransfer.files));
+            }
+          }}
+          className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
+          {isDraggingOverChat && (
+            <div className="pointer-events-none absolute inset-3 z-50 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-foreground/40 bg-background/75 backdrop-blur-xl">
+              <Paperclip className="h-7 w-7 text-foreground/80" />
+              <p className="mt-2 text-sm font-medium text-foreground">
+                Drop photos, videos, audio or files to send
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {storageMode.target === "google_drive"
+                  ? "Auto-stores in your Google Drive"
+                  : "Saves locally on device"}
+              </p>
+            </div>
+          )}
+
           {/* Minimalist Chat Header */}
-          <header className="flex items-center justify-between gap-2 border-b border-glass-edge py-2.5 pl-13 pr-2.5 sm:gap-3 sm:py-3.5 sm:pl-16 sm:pr-5 md:pl-5">
+          <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-glass-edge pl-13 pr-2.5 sm:gap-3 sm:pl-14 sm:pr-4 md:pl-5 md:pr-4">
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <button
                 type="button"
@@ -4054,18 +4349,51 @@ function Messages() {
           {/* In-Thread Search Bar */}
           {threadSearchOpen && (
             <div className="flex items-center gap-2 border-b border-glass-edge bg-glass px-4 py-2">
-              <Search className="h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <input
                 value={threadQuery}
                 onChange={(e) => setThreadQuery(e.target.value)}
-                placeholder="Filter messages in this thread…"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    jumpThreadSearchMatch(e.shiftKey ? -1 : 1);
+                  } else if (e.key === "Escape") {
+                    setThreadSearchOpen(false);
+                    setThreadQuery("");
+                  }
+                }}
+                placeholder="Search in conversation…"
                 aria-label="Filter messages in this thread"
                 autoFocus
                 className="flex-1 bg-transparent text-xs outline-none placeholder:text-faint"
               />
-              <span className="text-[11px] text-muted-foreground">
-                {visibleMessages.length} {visibleMessages.length === 1 ? "match" : "matches"}
+              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                {threadQuery.trim()
+                  ? threadMatchIds.length > 0
+                    ? `${threadMatchIdx + 1} / ${threadMatchIds.length}`
+                    : "0 matches"
+                  : `${visibleMessages.length} msgs`}
               </span>
+              {threadMatchIds.length > 0 && (
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => jumpThreadSearchMatch(-1)}
+                    aria-label="Previous search match"
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-glass-strong hover:text-foreground"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => jumpThreadSearchMatch(1)}
+                    aria-label="Next search match"
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-glass-strong hover:text-foreground"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -4154,14 +4482,49 @@ function Messages() {
                         }}
                         onMouseEnter={() => handleMsgMouseEnter(m.id)}
                         onMouseLeave={() => handleMsgMouseLeave(m.id)}
-                        onDoubleClick={() => {
-                          setReplyTo(m);
-                          setEditingMsg(null);
-                        }}
-                        className={`group relative flex items-end gap-2 pt-2 ${
+                        onDoubleClick={() => startReplyTo(m)}
+                        className={`group relative flex items-end gap-1.5 rounded-2xl px-1.5 pt-2 transition-colors ${
                           m.me ? "justify-end" : "justify-start"
-                        }`}
+                        } ${highlightedMsgId === m.id ? "bg-chart-2/12 ring-1 ring-chart-2/45" : ""}`}
                       >
+                        {m.me && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mb-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100"
+                          >
+                            <button
+                              type="button"
+                              aria-label="React to message"
+                              title="React"
+                              onClick={() =>
+                                setReactionPopupMsgId((curr) => (curr === m.id ? null : m.id))
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-glass hover:text-foreground"
+                            >
+                              <SmilePlus className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Reply to message"
+                              title="Reply"
+                              onClick={() => startReplyTo(m)}
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-glass hover:text-foreground"
+                            >
+                              <CornerUpLeft className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Message actions"
+                              title="More actions"
+                              onClick={() =>
+                                setContextMenuMsgId((curr) => (curr === m.id ? null : m.id))
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-glass hover:text-foreground"
+                            >
+                              <MoreHorizontal className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                         <div
                           className={`relative flex max-w-[85%] flex-col sm:max-w-[72%] ${
                             m.me ? "items-end" : "items-start"
@@ -4286,11 +4649,7 @@ function Messages() {
                               </div>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setReplyTo(m);
-                                  setEditingMsg(null);
-                                  setContextMenuMsgId(null);
-                                }}
+                                onClick={() => startReplyTo(m)}
                                 className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-glass-strong"
                               >
                                 <LumenIcon name="reply" className="h-3.5 w-3.5" />
@@ -4397,30 +4756,13 @@ function Messages() {
                             )}
 
                             {m.attachment && (
-                              <div className="mb-2 overflow-hidden rounded-2xl border border-glass-edge bg-background/20">
-                                {m.attachment.isImage ? (
-                                  <img
-                                    src={m.attachment.url}
-                                    alt={m.attachment.name}
-                                    className="max-h-56 w-full object-cover"
-                                  />
-                                ) : (
-                                  <a
-                                    href={m.attachment.url}
-                                    download={m.attachment.name}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="flex items-center gap-3 p-3 text-xs hover:underline"
-                                  >
-                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-foreground/15">
-                                      <LumenIcon name="attach" className="h-4 w-4" />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="truncate font-medium">{m.attachment.name}</p>
-                                      <p className="opacity-70">{m.attachment.size}</p>
-                                    </div>
-                                  </a>
-                                )}
-                              </div>
+                              <ChatAttachmentPreview
+                                name={m.attachment.name}
+                                size={m.attachment.size}
+                                url={m.attachment.url}
+                                isImage={m.attachment.isImage}
+                                onOpenImage={(src, title) => setLightboxMedia({ src, title })}
+                              />
                             )}
 
                             {m.poll && (
@@ -4470,7 +4812,14 @@ function Messages() {
                             {m.audio ? (
                               <VoiceNotePlayer src={m.audio} duration={m.audioDuration ?? 5} />
                             ) : (
-                              m.text && <p className="leading-relaxed break-words">{m.text}</p>
+                              m.text && (
+                                <p className="leading-relaxed break-words">
+                                  {renderHighlightedText(
+                                    m.text,
+                                    threadSearchOpen ? threadQuery : "",
+                                  )}
+                                </p>
+                              )
                             )}
 
                             <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] opacity-65">
@@ -4520,6 +4869,44 @@ function Messages() {
                             </div>
                           )}
                         </div>
+                        {!m.me && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mb-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100"
+                          >
+                            <button
+                              type="button"
+                              aria-label="Reply to message"
+                              title="Reply"
+                              onClick={() => startReplyTo(m)}
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-glass hover:text-foreground"
+                            >
+                              <CornerUpLeft className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="React to message"
+                              title="React"
+                              onClick={() =>
+                                setReactionPopupMsgId((curr) => (curr === m.id ? null : m.id))
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-glass hover:text-foreground"
+                            >
+                              <SmilePlus className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Message actions"
+                              title="More actions"
+                              onClick={() =>
+                                setContextMenuMsgId((curr) => (curr === m.id ? null : m.id))
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-glass hover:text-foreground"
+                            >
+                              <MoreHorizontal className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -4613,24 +5000,68 @@ function Messages() {
             </div>
           )}
 
-          {/* Clean Minimal Composer Bar */}
-          <form onSubmit={send} className="relative flex items-center gap-1.5 p-2.5 sm:gap-2 sm:p-4">
+          {mediaUploadLabel && (
+            <div className="flex items-center gap-2.5 border-t border-glass-edge bg-glass/80 px-4 py-2 text-xs">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-foreground" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-foreground">{mediaUploadLabel}</p>
+                {mediaUploadProgress !== null && (
+                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-glass">
+                    <div
+                      className="h-full bg-foreground transition-all duration-200"
+                      style={{ width: `${mediaUploadProgress}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+              {mediaUploadProgress !== null && (
+                <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+                  {mediaUploadProgress}%
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* WhatsApp-Style Liquid Composer Bar */}
+          <form
+            onSubmit={send}
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex items-center gap-1.5 border-t border-glass-edge p-2.5 sm:gap-2 sm:p-3.5"
+          >
             <input
               ref={fileInputRef}
               type="file"
+              multiple
+              accept={mediaAccept}
               className="hidden"
               onChange={handleFileUpload}
             />
 
             {composerMenuOpen && !friendshipLockState.locked && (
-              <div className="glass absolute bottom-16 left-4 z-30 flex flex-col gap-1 rounded-2xl p-2 text-xs shadow-xl">
+              <div className="glass absolute bottom-16 left-3 z-30 flex w-56 flex-col gap-0.5 rounded-2xl p-1.5 text-xs shadow-xl">
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => openPickedMediaKind("image/*,video/*")}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-glass-strong"
                 >
-                  <LumenIcon name="attach" className="h-4 w-4" />
-                  <span>Attach Photo or File</span>
+                  <ImageIcon className="h-4 w-4 text-emerald-500" />
+                  <span>Photos & Videos</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPickedMediaKind("audio/*")}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-glass-strong"
+                >
+                  <Music2 className="h-4 w-4 text-chart-4" />
+                  <span>Audio Track</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPickedMediaKind("*/*")}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-glass-strong"
+                >
+                  <FileText className="h-4 w-4 text-chart-2" />
+                  <span>Document</span>
                 </button>
                 <button
                   type="button"
@@ -4640,48 +5071,117 @@ function Messages() {
                   }}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-glass-strong"
                 >
-                  <LumenIcon name="poll" className="h-4 w-4" />
+                  <LumenIcon name="poll" className="h-4 w-4 text-chart-5" />
                   <span>Create Poll</span>
                 </button>
+                <div className="mt-1 flex items-center gap-1.5 border-t border-glass-edge px-2.5 pt-1.5 pb-0.5 text-[10px] text-muted-foreground">
+                  {storageMode.isAppBuild ? (
+                    <HardDrive className="h-3 w-3 shrink-0" />
+                  ) : (
+                    <Cloud className="h-3 w-3 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {storageMode.target === "google_drive"
+                      ? "Uploads save to Google Drive"
+                      : "Saves to device storage"}
+                  </span>
+                </div>
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setComposerMenuOpen((o) => !o)}
-              aria-label="Attach media or poll"
-              title="Attach media or poll"
-              className={`glass-input liquid-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
-                composerMenuOpen ? "btn-ink" : ""
-              }`}
-            >
-              <LumenIcon name="attach" className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-            </button>
+            {emojiPickerOpen && !recording && (
+              <div className="glass absolute bottom-16 left-14 z-30 grid w-64 grid-cols-5 gap-1 rounded-2xl p-2 shadow-xl">
+                {COMPOSER_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => {
+                      setText(`${text}${emoji}`);
+                      composerInputRef.current?.focus();
+                    }}
+                    className="flex h-9 w-full items-center justify-center rounded-xl text-base transition-transform hover:scale-115 hover:bg-glass-strong"
+                    aria-label={`Insert ${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            <div className="glass-input flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 sm:h-11 sm:px-5 md:h-12">
-              <input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onBlur={() => publishTypingStatus(active, false)}
-                maxLength={BLUEPRINT_LIMITS.MAX_TEXT_LENGTH}
-                placeholder={
-                  recording
-                    ? "Recording… tap stop to send"
-                    : friendshipLockState.locked && friendshipLockState.isIncoming
-                      ? "Reply to accept and chat…"
-                      : "Write a message…"
-                }
-                aria-label="Message"
-                disabled={recording}
-                className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-faint disabled:opacity-60 disabled:cursor-not-allowed"
-              />
-            </div>
+            {recording ? (
+              <div className="glass-input flex h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-full px-4 sm:h-11 md:h-12">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" />
+                  <span className="text-xs font-medium tabular-nums text-foreground">
+                    Recording {formatRecDuration(recordingSeconds)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={cancelRecord}
+                  aria-label="Discard recording"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/15"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  <span>Discard</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerMenuOpen((o) => !o);
+                    setEmojiPickerOpen(false);
+                  }}
+                  aria-label="Attach media or poll"
+                  title="Attach media or poll"
+                  className={`glass-input liquid-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
+                    composerMenuOpen ? "btn-ink" : ""
+                  }`}
+                >
+                  <Paperclip className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmojiPickerOpen((o) => !o);
+                    setComposerMenuOpen(false);
+                  }}
+                  aria-label="Emoji picker"
+                  title="Insert emoji"
+                  className={`glass-input liquid-press hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:flex sm:h-11 sm:w-11 md:h-12 md:w-12 ${
+                    emojiPickerOpen ? "btn-ink" : ""
+                  }`}
+                >
+                  <Smile className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </button>
+
+                <div className="glass-input flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 sm:h-11 sm:px-5 md:h-12">
+                  <input
+                    ref={composerInputRef}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onBlur={() => publishTypingStatus(active, false)}
+                    maxLength={BLUEPRINT_LIMITS.MAX_TEXT_LENGTH}
+                    placeholder={
+                      friendshipLockState.locked && friendshipLockState.isIncoming
+                        ? "Reply to accept and chat…"
+                        : "Type a message…"
+                    }
+                    aria-label="Message"
+                    className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-faint"
+                  />
+                </div>
+              </>
+            )}
 
             <button
               type="button"
               onClick={toggleRecord}
               aria-label={recording ? "Stop recording" : "Record voice message"}
-              title={recording ? "Stop recording" : "Record voice note"}
+              title={recording ? "Stop & send voice note" : "Record voice note"}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
                 recording
                   ? "animate-pulse bg-destructive text-destructive-foreground"
@@ -4690,32 +5190,63 @@ function Messages() {
             >
               {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </button>
-            <button
-              type="submit"
-              aria-label="Send"
-              className="btn-ink liquid-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12"
-            >
-              <Send className="h-4 w-4" />
-            </button>
+            {!recording && (
+              <button
+                type="submit"
+                aria-label="Send"
+                className="btn-ink liquid-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            )}
           </form>
-        </GlassCard>
+        </section>
       ) : (
-        <GlassCard
-          as="section"
-          variant="panel"
-          padding="md"
-          className="frost-panel hidden flex-1 flex-col items-center justify-center text-center text-muted-foreground md:flex"
+        <section
+          aria-label="Messages workspace ready"
+          className="hidden flex-1 flex-col items-center justify-center p-6 text-center text-muted-foreground md:flex"
         >
-          <p className="text-sm font-medium text-foreground/85">
+          <span className="glass mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-foreground">
+            <Film className="h-6 w-6" />
+          </span>
+          <p className="text-base font-medium text-foreground">
             {contacts.length === 0 ? "Your workspace is ready" : "Select a conversation"}
           </p>
-          <p className="mt-1 max-w-xs text-xs">
-            {contacts.length === 0
-              ? "Click the + button to start a new direct thread or group space stored in Cloud Firestore."
-              : "Choose a conversation on the left to view messages."}
-          </p>
-        </GlassCard>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleCreateSavedNotesChat}
+              className="glass-input liquid-press inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-foreground hover:bg-glass-strong"
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              <span>Saved Notes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNewChatOpenChange(true)}
+              className="btn-ink liquid-press inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Chat</span>
+            </button>
+          </div>
+          <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-glass-edge bg-glass px-3 py-1 text-[11px]">
+            {storageMode.isAppBuild ? (
+              <HardDrive className="h-3 w-3 shrink-0 text-chart-2" />
+            ) : (
+              <Cloud className="h-3 w-3 shrink-0 text-emerald-500" />
+            )}
+            <span>
+              {storageMode.isAppBuild
+                ? "App Build · Media stored locally on device"
+                : storageMode.driveLinked
+                  ? "Google Drive · Chat media backed up to your Drive"
+                  : "Web · Link Drive or save media locally"}
+            </span>
+          </div>
+        </section>
       )}
+      </GlassCard>
 
       {/* Forward Message Dialog */}
       {forwardingMsg && (
@@ -4856,6 +5387,24 @@ function Messages() {
         />
       )}
 
+      {lightboxMedia && (
+        <Dialog open onOpenChange={(o) => !o && setLightboxMedia(null)}>
+          <DialogContent className="glass max-w-3xl rounded-[2rem] border-0 bg-transparent p-4 text-foreground shadow-2xl backdrop-blur-2xl sm:p-5">
+            <DialogTitle className="truncate pr-8 text-sm font-medium">
+              {lightboxMedia.title}
+            </DialogTitle>
+            <DialogDescription className="sr-only">Full screen image preview</DialogDescription>
+            <div className="mt-2 flex max-h-[75dvh] items-center justify-center overflow-hidden rounded-2xl border border-glass-edge bg-background/40">
+              <img
+                src={lightboxMedia.src}
+                alt={lightboxMedia.title}
+                className="max-h-[75dvh] w-auto max-w-full object-contain"
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {incomingCall && !activeCallSession && (
         <IncomingCallModal
           call={incomingCall}
@@ -4984,6 +5533,7 @@ function LiveWebRTCCallModal({
   const [micMuted, setMicMuted] = useState<boolean>(false);
   const [camOff, setCamOff] = useState<boolean>(false);
   const [durationSec, setDurationSec] = useState<number>(0);
+  const [mediaError, setMediaError] = useState<string | null>(null);
 
   // Sync media streams to video/audio DOM elements reliably
   useEffect(() => {
@@ -5081,9 +5631,8 @@ function LiveWebRTCCallModal({
         }
       } catch (err: unknown) {
         if (!isMounted) return;
-        const msg = err instanceof Error ? err.message : "Media device error";
-        toast.error(msg);
-        setTimeout(onClose, 1500);
+        const msg = err instanceof Error ? err.message : "Camera or microphone unavailable";
+        setMediaError(msg);
       }
     };
 
@@ -5168,7 +5717,11 @@ function LiveWebRTCCallModal({
                     <Avatar name={session.peerName} online={callStatus === "connected"} />
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {callStatus === "connected" ? "Connecting video stream…" : "Waiting for peer to answer…"}
+                    {mediaError
+                      ? `Media notice: ${mediaError}`
+                      : callStatus === "connected"
+                        ? "Connecting video stream…"
+                        : "Waiting for peer to answer…"}
                   </span>
                 </div>
               )}
@@ -5197,7 +5750,9 @@ function LiveWebRTCCallModal({
                 )}
                 <Avatar name={session.peerName} online={callStatus === "connected"} />
               </div>
-              <span className="text-xs text-muted-foreground">{statusLabel}</span>
+              <span className="text-xs text-muted-foreground">
+                {mediaError ? mediaError : statusLabel}
+              </span>
             </div>
           )}
         </div>
