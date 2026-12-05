@@ -509,56 +509,53 @@ export function TrackView() {
       className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
-        {/* Top Persistent Liquid Glass Header */}
+        {/* Unified Command Header & Integrated Tab Dock */}
         <GlassCard
           variant="panel"
           padding="none"
           style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between gap-4 border border-glass-edge p-4 sm:p-5 lg:flex-row lg:items-center"
+          className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
         >
-          {/* Left: Identity + Cash Flow Strip */}
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="text-[11px] uppercase tracking-[0.26em] text-muted-foreground">
-                05 — Track
-              </span>
-              <span className="hidden h-3 w-px bg-glass-edge sm:inline-block" aria-hidden="true" />
-              <span suppressHydrationWarning className="text-xs tabular-nums text-muted-foreground">
-                {formatReadableDate(todayIso)}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
+          {/* Upper Row: Title + Cash Flow Triad + Month Switcher & CTA */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* Left: Clean Brand & Current Date */}
+            <div className="min-w-0 shrink-0">
               <h1 className="text-2xl font-light tracking-[-0.03em] text-foreground sm:text-3xl">
                 Track
               </h1>
-              <span
-                data-testid="track-active-month"
-                className="glass rounded-full border border-glass-edge px-3 py-0.5 text-xs font-medium text-foreground"
+              <p
+                suppressHydrationWarning
+                className="mt-0.5 text-xs tabular-nums text-muted-foreground"
               >
-                {snapshot.monthLabel}
-              </span>
+                {formatReadableDate(todayIso)}
+              </p>
             </div>
 
-            {/* Live Cash-Flow Summary Pills */}
-            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs tabular-nums">
-              <span className="glass inline-flex items-center gap-1.5 rounded-full border border-glass-edge px-3 py-1">
-                <span className="text-muted-foreground">Salary</span>
-                <strong className="font-semibold text-foreground">
+            {/* Center: Structured Cash-Flow Triad (Salary | Invested | Savings left) */}
+            <div className="glass grid w-full max-w-[440px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center sm:text-left lg:mx-2">
+              <div className="px-3 sm:px-4">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Salary
+                </span>
+                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
                   {formatCurrency(snapshot.salary, currency)}
                 </strong>
-              </span>
-              <span className="glass inline-flex items-center gap-1.5 rounded-full border border-glass-edge px-3 py-1">
-                <span className="text-muted-foreground">Invested</span>
-                <strong className="font-semibold text-emerald-700 dark:text-emerald-300">
+              </div>
+              <div className="px-3 sm:px-4">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Invested
+                </span>
+                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                   {formatCurrency(snapshot.actualAutoInvested, currency)}
                 </strong>
-              </span>
-              <span className="glass inline-flex items-center gap-1.5 rounded-full border border-glass-edge px-3 py-1">
-                <span className="text-muted-foreground">Savings left</span>
+              </div>
+              <div className="px-3 sm:px-4">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Savings left
+                </span>
                 <strong
                   data-testid="track-kpi-savings-left"
-                  className={`font-semibold ${
+                  className={`mt-0.5 block text-sm font-semibold tabular-nums ${
                     snapshot.savingsLeft < 0
                       ? "text-rose-600 dark:text-rose-400"
                       : "text-foreground"
@@ -566,138 +563,150 @@ export function TrackView() {
                 >
                   {formatCurrency(snapshot.savingsLeft, currency)}
                 </strong>
+              </div>
+            </div>
+
+            {/* Right: Month Switcher + Primary Log Expense CTA */}
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
+              {/* Month Switcher Pill */}
+              <div className="glass inline-flex h-10 items-center gap-1 rounded-full border border-glass-edge p-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Previous month"
+                  onClick={() => handleShiftMonth(-1)}
+                  className="settings-trigger-btn h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </Button>
+
+                <Popover
+                  open={monthPopoverOpen}
+                  onOpenChange={(next) => {
+                    triggerSettingsHaptic(next);
+                    playSettingsLiquidSound(next);
+                    setMonthPopoverOpen(next);
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      data-testid="month-picker-trigger"
+                      className="settings-trigger-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-foreground hover:bg-glass-strong"
+                    >
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                      <span data-testid="track-active-month">{snapshot.monthLabel}</span>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" sideOffset={8} className="w-72 p-4">
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-semibold text-foreground">Jump to Month or Date</h3>
+                      <div>
+                        <label htmlFor="track-view-date" className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                          Anchor Date
+                        </label>
+                        <Input
+                          id="track-view-date"
+                          type="date"
+                          value={state.viewAnchorDate}
+                          onChange={(e) => {
+                            if (parseIsoDate(e.target.value)) {
+                              handleJumpToAnchor(e.target.value);
+                            }
+                          }}
+                          className="glass-input h-9 rounded-xl border-glass-edge text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleJumpToAnchor(todayIso)}
+                          className="btn-ink cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold"
+                        >
+                          Today
+                        </button>
+                        {quickMonths.map(([ym, sampleDate]) => (
+                          <button
+                            key={ym}
+                            type="button"
+                            onClick={() => handleJumpToAnchor(sampleDate)}
+                            className="glass cursor-pointer rounded-full border border-glass-edge px-3 py-1 text-[11px] font-medium text-foreground hover:bg-glass-strong"
+                          >
+                            {ym}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Next month"
+                  onClick={() => handleShiftMonth(1)}
+                  className="settings-trigger-btn h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+
+              {/* Primary Add Expense Button */}
+              <Button
+                type="button"
+                data-testid="track-add-expense-btn"
+                onClick={() => openAddExpense()}
+                className="btn-ink liquid-press settings-trigger-btn h-10 gap-1.5 rounded-full px-4 text-xs font-semibold"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Log Expense</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Integrated Bottom Navigation Dock */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge pt-3.5">
+            <div
+              role="tablist"
+              aria-label="Track sections"
+              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-glass-edge bg-glass/50 p-1"
+            >
+              {TRACK_TABS.map(({ key, label, icon: Icon }) => {
+                const active = activeTab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={key === "investments" ? "track-tab-invest" : `track-tab-${key}`}
+                    onClick={() => handleSwitchTab(key)}
+                    className={`liquid-press settings-trigger-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all ${
+                      active
+                        ? "btn-ink shadow-sm"
+                        : "text-muted-foreground hover:bg-glass-strong hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden items-center gap-2 text-[11px] tabular-nums text-muted-foreground sm:flex">
+              <span className="rounded-full border border-glass-edge bg-glass/45 px-2.5 py-1">
+                {snapshot.transactionCount} expense{snapshot.transactionCount === 1 ? "" : "s"}
+              </span>
+              <span className="rounded-full border border-glass-edge bg-glass/45 px-2.5 py-1">
+                {snapshot.activeAutoPaymentsCount} auto-pay plan
+                {snapshot.activeAutoPaymentsCount === 1 ? "" : "s"}
               </span>
             </div>
           </div>
-
-          {/* Right: Month Switcher + Primary Add Expense CTA */}
-          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
-            {/* Month Switcher Pill */}
-            <div className="glass inline-flex h-10 items-center gap-1 rounded-full border border-glass-edge p-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Previous month"
-                onClick={() => handleShiftMonth(-1)}
-                className="settings-trigger-btn h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </Button>
-
-              <Popover
-                open={monthPopoverOpen}
-                onOpenChange={(next) => {
-                  triggerSettingsHaptic(next);
-                  playSettingsLiquidSound(next);
-                  setMonthPopoverOpen(next);
-                }}
-              >
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    data-testid="month-picker-trigger"
-                    className="settings-trigger-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-foreground hover:bg-glass-strong"
-                  >
-                    <Calendar className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                    <span>{snapshot.monthLabel}</span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="end" sideOffset={8} className="w-72 p-4">
-                  <div className="space-y-3">
-                    <h3 className="text-xs font-semibold text-foreground">Jump to Month or Date</h3>
-                    <div>
-                      <label htmlFor="track-view-date" className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                        Anchor Date
-                      </label>
-                      <Input
-                        id="track-view-date"
-                        type="date"
-                        value={state.viewAnchorDate}
-                        onChange={(e) => {
-                          if (parseIsoDate(e.target.value)) {
-                            handleJumpToAnchor(e.target.value);
-                          }
-                        }}
-                        className="glass-input h-9 rounded-xl border-glass-edge text-xs"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleJumpToAnchor(todayIso)}
-                        className="btn-ink cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold"
-                      >
-                        Today
-                      </button>
-                      {quickMonths.map(([ym, sampleDate]) => (
-                        <button
-                          key={ym}
-                          type="button"
-                          onClick={() => handleJumpToAnchor(sampleDate)}
-                          className="glass cursor-pointer rounded-full border border-glass-edge px-3 py-1 text-[11px] font-medium text-foreground hover:bg-glass-strong"
-                        >
-                          {ym}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Next month"
-                onClick={() => handleShiftMonth(1)}
-                className="settings-trigger-btn h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-
-            {/* Primary Add Expense Button */}
-            <Button
-              type="button"
-              data-testid="track-add-expense-btn"
-              onClick={() => openAddExpense()}
-              className="btn-ink liquid-press h-10 gap-1.5 rounded-full px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Log Expense</span>
-            </Button>
-          </div>
         </GlassCard>
-
-        {/* Segmented Sub-View Navigation */}
-        <div
-          role="tablist"
-          aria-label="Track sections"
-          className="frost-panel glass flex flex-wrap items-center gap-1 self-start rounded-[1.5rem] border border-glass-edge p-1 sm:rounded-full"
-        >
-          {TRACK_TABS.map(({ key, label, icon: Icon }) => {
-            const active = activeTab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                data-testid={key === "investments" ? "track-tab-invest" : `track-tab-${key}`}
-                onClick={() => handleSwitchTab(key)}
-                className={`liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all ${
-                  active
-                    ? "btn-ink shadow-sm"
-                    : "text-muted-foreground hover:bg-glass-strong hover:text-foreground"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
 
         {/* Active Section Panel with GSAP Liquid Glass Transition */}
         <div ref={tabPanelRef}>

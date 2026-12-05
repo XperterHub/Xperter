@@ -46,6 +46,16 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.getByTestId("track-page-root")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Track" })).toBeInTheDocument();
 
+    // "05 — Track" eyebrow is removed and only the single Month Switcher displays "December 2026"
+    expect(screen.queryByText(/05\s*—\s*Track/i)).toBeNull();
+    expect(screen.getAllByText("December 2026")).toHaveLength(1);
+    expect(screen.getByTestId("month-picker-trigger")).toHaveTextContent("December 2026");
+
+    // Cash-Flow Triad renders Salary, Invested, and Savings left cleanly
+    expect(screen.getByText("Salary")).toBeInTheDocument();
+    expect(screen.getByText("Invested")).toBeInTheDocument();
+    expect(screen.getByText("Savings left")).toBeInTheDocument();
+
     // Daily tab is removed from sub-navigation
     expect(screen.queryByTestId("track-tab-daily")).toBeNull();
     expect(screen.getByTestId("track-tab-overview")).toBeInTheDocument();

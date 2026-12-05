@@ -142,81 +142,84 @@ export function TrackExpensesTab({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Toolbar & Filters */}
-      <GlassCard
-        variant="panel"
-        padding="sm"
-        style={{ "--box-delay": "0ms" } as CSSProperties}
-        className="frost-panel box-lens-open space-y-3 border border-glass-edge"
-      >
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Scope Toggle + Summary */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex rounded-full border border-glass-edge bg-glass/60 p-1">
-              <button
-                type="button"
-                onClick={() => setScope("month")}
-                className={`liquid-press h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-all ${
-                  scope === "month"
-                    ? "btn-ink shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {monthLabel} ({monthExpenses.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setScope("all")}
-                className={`liquid-press h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-all ${
-                  scope === "all"
-                    ? "btn-ink shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All months ({allExpenses.length})
-              </button>
-            </div>
-
-            <div className="rounded-full border border-glass-edge bg-glass/50 px-3 py-1 text-xs tabular-nums">
-              <span className="text-muted-foreground">Showing </span>
-              <span className="font-semibold text-foreground">{filteredExpenses.length}</span>
-              <span className="text-muted-foreground"> · Net </span>
-              <span className="font-semibold text-foreground">
-                {formatCurrency(filteredSum, currencySymbol)}
-              </span>
-            </div>
+    <GlassCard
+      variant="panel"
+      padding="none"
+      style={{ "--box-delay": "0ms" } as CSSProperties}
+      className="frost-panel box-lens-open overflow-hidden border border-glass-edge"
+    >
+      {/* Top Action & Search Strip */}
+      <div className="flex flex-col gap-3 border-b border-glass-edge p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        {/* Scope Toggle + Summary */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-full border border-glass-edge bg-glass/60 p-1">
+            <button
+              type="button"
+              onClick={() => setScope("month")}
+              className={`liquid-press h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-all ${
+                scope === "month"
+                  ? "btn-ink shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {monthLabel} ({monthExpenses.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("all")}
+              className={`liquid-press h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-all ${
+                scope === "all"
+                  ? "btn-ink shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              All months ({allExpenses.length})
+            </button>
           </div>
 
-          {/* Aligned Search Bar */}
-          <div className="glass-input flex h-9 w-full items-center gap-2 rounded-full border border-glass-edge px-3.5 lg:ml-auto lg:w-80">
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <Input
-              type="text"
-              aria-label="Search expenses"
-              placeholder="Search description, place..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-7 flex-1 border-none bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchQuery("")}
-                className="cursor-pointer text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="rounded-full border border-glass-edge bg-glass/50 px-3 py-1 text-xs tabular-nums">
+            <span className="text-muted-foreground">Showing </span>
+            <span className="font-semibold text-foreground">{filteredExpenses.length}</span>
+            <span className="text-muted-foreground"> · Net </span>
+            <span className="font-semibold text-foreground">
+              {formatCurrency(filteredSum, currencySymbol)}
+            </span>
           </div>
         </div>
 
-        {/* Filter Selects */}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <div className="sm:w-44">
+        {/* Aligned Search Bar */}
+        <div className="glass-input flex h-9 w-full items-center gap-2 rounded-full border border-glass-edge px-3.5 lg:ml-auto lg:w-80">
+          <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="text"
+            aria-label="Search expenses"
+            placeholder="Search description, place..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-7 flex-1 border-none bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery("")}
+              className="cursor-pointer text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Balanced 4-Column Filter Bar */}
+      <div className="border-b border-glass-edge bg-glass/30 px-4 py-3 sm:px-5">
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+          <div className="grid flex-1 grid-cols-2 gap-2.5 md:grid-cols-4">
             <Select value={categoryFilter} onValueChange={onCategoryFilterChange}>
-              <SelectTrigger aria-label="Filter by category" className="glass-input h-9 rounded-full border-glass-edge text-xs">
+              <SelectTrigger
+                aria-label="Filter by category"
+                className="glass-input h-9 w-full rounded-full border-glass-edge text-xs"
+              >
                 <SelectValue placeholder="All categories" />
               </SelectTrigger>
               <SelectContent>
@@ -230,11 +233,12 @@ export function TrackExpensesTab({
                 ))}
               </SelectContent>
             </Select>
-          </div>
 
-          <div className="sm:w-36">
             <Select value={methodFilter} onValueChange={setMethodFilter}>
-              <SelectTrigger aria-label="Filter by payment method" className="glass-input h-9 rounded-full border-glass-edge text-xs">
+              <SelectTrigger
+                aria-label="Filter by payment method"
+                className="glass-input h-9 w-full rounded-full border-glass-edge text-xs"
+              >
                 <SelectValue placeholder="All methods" />
               </SelectTrigger>
               <SelectContent>
@@ -248,14 +252,15 @@ export function TrackExpensesTab({
                 ))}
               </SelectContent>
             </Select>
-          </div>
 
-          <div className="sm:w-40">
             <Select
               value={claimFilter}
               onValueChange={(v) => onClaimFilterChange(v as ClaimFilterOption)}
             >
-              <SelectTrigger aria-label="Filter by claim status" className="glass-input h-9 rounded-full border-glass-edge text-xs">
+              <SelectTrigger
+                aria-label="Filter by claim status"
+                className="glass-input h-9 w-full rounded-full border-glass-edge text-xs"
+              >
                 <SelectValue placeholder="All claims" />
               </SelectTrigger>
               <SelectContent>
@@ -279,16 +284,17 @@ export function TrackExpensesTab({
                 </SelectItem>
               </SelectContent>
             </Select>
-          </div>
 
-          <div className="sm:w-40">
             <Select
               value={sortBy}
               onValueChange={(v) =>
                 setSortBy(v as "date-desc" | "date-asc" | "amount-desc" | "amount-asc")
               }
             >
-              <SelectTrigger aria-label="Sort expenses" className="glass-input h-9 rounded-full border-glass-edge text-xs">
+              <SelectTrigger
+                aria-label="Sort expenses"
+                className="glass-input h-9 w-full rounded-full border-glass-edge text-xs"
+              >
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
               <SelectContent>
@@ -314,23 +320,18 @@ export function TrackExpensesTab({
               variant="ghost"
               size="sm"
               onClick={clearFilters}
-              className="col-span-2 h-9 rounded-full text-xs text-muted-foreground hover:text-foreground sm:col-auto"
+              className="glass settings-trigger-btn h-9 shrink-0 rounded-full border border-glass-edge px-3.5 text-xs text-muted-foreground hover:text-foreground"
             >
               Clear filters
             </Button>
           )}
         </div>
-      </GlassCard>
+      </div>
 
-      {/* Ledger Table / Cards */}
-      <GlassCard
-        variant="panel"
-        padding="sm"
-        style={{ "--box-delay": "60ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge"
-      >
+      {/* Unified Ledger Body */}
+      <div className="p-4 sm:p-5">
         {filteredExpenses.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div className="flex flex-col items-center justify-center py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-glass-edge bg-glass/60 text-muted-foreground">
               <Receipt className="h-6 w-6 opacity-70" aria-hidden="true" />
             </div>
@@ -651,7 +652,7 @@ export function TrackExpensesTab({
               })}
             </div>
         )}
-      </GlassCard>
-    </div>
+      </div>
+    </GlassCard>
   );
 }

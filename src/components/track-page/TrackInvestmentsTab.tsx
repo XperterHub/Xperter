@@ -31,14 +31,14 @@ export function TrackInvestmentsTab({
 
   return (
     <div className="space-y-4">
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <GlassCard
-          variant="panel"
-          padding="sm"
-          style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge"
-        >
+      {/* Unified 4-Column Divided KPI Band */}
+      <GlassCard
+        variant="panel"
+        padding="none"
+        style={{ "--box-delay": "0ms" } as CSSProperties}
+        className="frost-panel box-lens-open grid grid-cols-2 divide-y divide-glass-edge border border-glass-edge lg:grid-cols-4 lg:divide-x lg:divide-y-0"
+      >
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Monthly salary</span>
             <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -46,14 +46,9 @@ export function TrackInvestmentsTab({
           <p className="mt-2 text-2xl font-light tracking-[-0.03em] tabular-nums text-foreground">
             {formatCurrency(snapshot.salary, currencySymbol)}
           </p>
-        </GlassCard>
+        </div>
 
-        <GlassCard
-          variant="panel"
-          padding="sm"
-          style={{ "--box-delay": "50ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge"
-        >
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Deducted this month</span>
             <PiggyBank className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -64,14 +59,9 @@ export function TrackInvestmentsTab({
           >
             {formatCurrency(snapshot.actualAutoInvested, currencySymbol)}
           </p>
-        </GlassCard>
+        </div>
 
-        <GlassCard
-          variant="panel"
-          padding="sm"
-          style={{ "--box-delay": "100ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge"
-        >
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">
               Salary after investments
@@ -84,14 +74,9 @@ export function TrackInvestmentsTab({
           >
             {formatCurrency(snapshot.availableAfterInvestments, currencySymbol)}
           </p>
-        </GlassCard>
+        </div>
 
-        <GlassCard
-          variant="panel"
-          padding="sm"
-          style={{ "--box-delay": "150ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge"
-        >
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Active auto-payments</span>
             <Repeat className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -99,14 +84,14 @@ export function TrackInvestmentsTab({
           <p className="mt-2 text-2xl font-light tracking-[-0.03em] tabular-nums text-foreground">
             {snapshot.activeAutoPaymentsCount}
           </p>
-        </GlassCard>
-      </div>
+        </div>
+      </GlassCard>
 
       {/* Investments List */}
       <GlassCard
         variant="panel"
         padding="md"
-        style={{ "--box-delay": "180ms" } as CSSProperties}
+        style={{ "--box-delay": "90ms" } as CSSProperties}
         className="frost-panel box-lens-open border border-glass-edge"
       >
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
