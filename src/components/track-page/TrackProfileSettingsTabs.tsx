@@ -5,9 +5,7 @@ import {
   Coins,
   Download,
   FolderSync,
-  Layers,
   RotateCcw,
-  Sparkles,
   Trash2,
   Upload,
   Wallet,
@@ -15,20 +13,16 @@ import {
 import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   playSettingsLiquidSound,
   triggerSettingsHaptic,
 } from "@/components/SettingsControl";
 import {
   formatCurrency,
-  formatPercent,
   roundCurrency,
-  type TrackCategoryConfig,
   type TrackProfile,
   type TrackSettings,
 } from "@/lib/track-tracker";
-import { animateLiquidCollapse, animateLiquidExpand } from "./track-motion";
 
 // ----------------------------------------------------------------------------
 // String-buffered numeric input so clearing "0" or typing decimals ("1.6") works
@@ -149,11 +143,6 @@ export function TrackSettingsTab({
   onRequestClearAll: () => void;
 }) {
   const csvInputRef = useRef<HTMLInputElement>(null);
-  const budgetsPanelRef = useRef<HTMLDivElement>(null);
-  const shouldAnimateBudgetsRef = useRef(false);
-
-  const budgetsEnabled = Boolean(settings.categoryBudgetsEnabled);
-  const [renderBudgetsList, setRenderBudgetsList] = useState(budgetsEnabled);
 
   const [salaryDraft, setSalaryDraft] = useState<number>(profile.monthlySalary);
   const [salaryError, setSalaryError] = useState<string | null>(null);
@@ -187,26 +176,6 @@ export function TrackSettingsTab({
     };
   }, []);
 
-  useEffect(() => {
-    if (budgetsEnabled) {
-      setRenderBudgetsList(true);
-    } else if (renderBudgetsList && !shouldAnimateBudgetsRef.current) {
-      setRenderBudgetsList(false);
-    }
-  }, [budgetsEnabled, renderBudgetsList]);
-
-  useEffect(() => {
-    if (!renderBudgetsList || !budgetsEnabled || !shouldAnimateBudgetsRef.current) {
-      return;
-    }
-    shouldAnimateBudgetsRef.current = false;
-    return animateLiquidExpand(budgetsPanelRef.current, {
-      itemSelector: ".budget-cat-row",
-      duration: 0.45,
-      stagger: 0.025,
-    });
-  }, [renderBudgetsList, budgetsEnabled]);
-
   const effectiveSalary = Number.isFinite(salaryDraft) ? Math.max(0, salaryDraft) : 0;
   const annualSalary = roundCurrency(effectiveSalary * 12);
 
@@ -222,66 +191,6 @@ export function TrackSettingsTab({
       ...profile,
       monthlySalary: roundCurrency(salaryDraft),
     });
-  };
-
-  const handleToggleBudgetsSwitch = (checked: boolean) => {
-    triggerSettingsHaptic(checked);
-    playSettingsLiquidSound(checked);
-    onSaveSettings({ ...settings, categoryBudgetsEnabled: checked });
-
-    if (checked) {
-      shouldAnimateBudgetsRef.current = true;
-      setRenderBudgetsList(true);
-    } else {
-      shouldAnimateBudgetsRef.current = true;
-      animateLiquidCollapse(
-        budgetsPanelRef.current,
-        () => {
-          shouldAnimateBudgetsRef.current = false;
-          setRenderBudgetsList(false);
-        },
-        0.24,
-      );
-    }
-  };
-
-  const totalBudget = roundCurrency(
-    settings.categories.reduce((s, c) => s + Math.max(0, c.monthlyBudget), 0),
-  );
-  const totalSalaryPct = settings.categories.reduce((s, c) => s + c.salaryPercent, 0);
-
-  const updateCategoryField = (
-    catId: string,
-    patch: Partial<Pick<TrackCategoryConfig, "monthlyBudget" | "salaryPercent">>,
-  ) => {
-    const nextCategories = settings.categories.map((c) =>
-      c.id === catId ? { ...c, ...patch } : c,
-    );
-    onSaveSettings({ ...settings, categories: nextCategories });
-  };
-
-  const applySalaryPercentages = () => {
-    const baseSalary = effectiveSalary;
-    if (salaryDirtyRef.current && baseSalary >= 0) {
-      salaryDirtyRef.current = false;
-      onAutoSyncProfile?.({
-        ...profile,
-        monthlySalary: roundCurrency(baseSalary),
-      });
-    }
-    const nextCategories = settings.categories.map((c) => ({
-      ...c,
-      monthlyBudget: Math.round(baseSalary * c.salaryPercent),
-    }));
-    onSaveSettings({ ...settings, categories: nextCategories });
-  };
-
-  const resetBudgetsToZero = () => {
-    const nextCategories = settings.categories.map((c) => ({
-      ...c,
-      monthlyBudget: 0,
-    }));
-    onSaveSettings({ ...settings, categories: nextCategories });
   };
 
   return (
@@ -466,145 +375,6 @@ export function TrackSettingsTab({
           </div>
         </GlassCard>
       </div>
-
-      {/* Category Budgets & % of Salary Table — Slide-Gated with GSAP */}
-      <GlassCard
-        variant="panel"
-        padding="md"
-        style={{ "--box-delay": "100ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge"
-      >
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-medium text-foreground">
-                Category Budgets &amp; Salary Share
-              </h2>
-              <span className="rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
-                Salary: {formatCurrency(effectiveSalary, settings.currencySymbol)}
-              </span>
-              {totalBudget > 0 && (
-                <span className="rounded-full border border-glass-edge bg-glass/70 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
-                  {formatCurrency(totalBudget, settings.currencySymbol)} set
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 self-end sm:self-center">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {budgetsEnabled ? "Enabled" : "Off"}
-            </span>
-            <Switch
-              data-testid="category-budgets-switch"
-              aria-label="Enable Category Budgets & Salary Share"
-              checked={budgetsEnabled}
-              onCheckedChange={handleToggleBudgetsSwitch}
-            />
-          </div>
-        </div>
-
-        {renderBudgetsList && (
-          <div
-            ref={budgetsPanelRef}
-            data-testid="category-budgets-panel"
-            className="mt-4 space-y-3 border-t border-glass-edge pt-4"
-          >
-            <div className="budget-cat-row flex flex-wrap items-center justify-end gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={resetBudgetsToZero}
-                className="glass settings-trigger-btn h-8 rounded-full border border-glass-edge px-3 text-xs"
-              >
-                Reset Budgets to 0
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                data-testid="apply-salary-pct-btn"
-                onClick={applySalaryPercentages}
-                className="btn-ink settings-trigger-btn h-8 gap-1.5 rounded-full px-3.5 text-xs font-semibold"
-              >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Apply % of Salary</span>
-              </Button>
-            </div>
-
-            <div className="glass-scroll overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left text-xs">
-                <thead>
-                  <tr className="budget-cat-row border-b border-glass-edge text-[11px] font-medium text-muted-foreground">
-                    <th className="py-2.5 pr-3">Category</th>
-                    <th className="px-3 py-2.5">Monthly Budget ({settings.currencySymbol})</th>
-                    <th className="px-3 py-2.5">% of Salary</th>
-                    <th className="py-2.5 pl-3 text-right">Salary × %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-glass-edge/60">
-                  {settings.categories.map((cat) => {
-                    const suggested = Math.round(effectiveSalary * cat.salaryPercent);
-                    return (
-                      <tr key={cat.id} className="budget-cat-row hover:bg-glass/40">
-                        <td className="py-2 pr-3 font-medium text-foreground">{cat.name}</td>
-                        <td className="px-3 py-2">
-                          <NumericInput
-                            min={0}
-                            ariaLabel={`${cat.name} monthly budget`}
-                            value={cat.monthlyBudget}
-                            onValueChange={(val) =>
-                              updateCategoryField(cat.id, {
-                                monthlyBudget: Math.max(0, roundCurrency(val)),
-                              })
-                            }
-                            className="glass-input h-8 w-32 rounded-xl border-glass-edge px-2.5 text-xs tabular-nums"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-1.5">
-                            <NumericInput
-                              min={0}
-                              max={100}
-                              ariaLabel={`${cat.name} salary percent`}
-                              value={roundCurrency(cat.salaryPercent * 100)}
-                              onValueChange={(val) =>
-                                updateCategoryField(cat.id, {
-                                  salaryPercent: Math.min(1, Math.max(0, val / 100)),
-                                })
-                              }
-                              className="glass-input h-8 w-24 rounded-xl border-glass-edge px-2.5 text-xs tabular-nums"
-                            />
-                            <span className="text-muted-foreground">%</span>
-                          </div>
-                        </td>
-                        <td className="py-2 pl-3 text-right tabular-nums text-muted-foreground">
-                          {formatCurrency(suggested, settings.currencySymbol)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="budget-cat-row border-t-2 border-glass-edge font-semibold text-foreground">
-                    <td className="py-2.5 pr-3">Total Monthly Budget</td>
-                    <td data-testid="settings-total-budget" className="px-3 py-2.5 tabular-nums">
-                      {formatCurrency(totalBudget, settings.currencySymbol)}
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">{formatPercent(totalSalaryPct)}</td>
-                    <td className="py-2.5 pl-3 text-right tabular-nums text-muted-foreground">
-                      {formatCurrency(Math.round(effectiveSalary * totalSalaryPct), settings.currencySymbol)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        )}
-      </GlassCard>
     </div>
   );
 }

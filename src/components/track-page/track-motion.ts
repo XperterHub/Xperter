@@ -1,5 +1,15 @@
 import gsap from "gsap";
 
+const pendingCollapseCancels = new WeakMap<HTMLElement, () => void>();
+
+function cancelPendingCollapse(container: HTMLElement): void {
+  const cancel = pendingCollapseCancels.get(container);
+  if (cancel) {
+    pendingCollapseCancels.delete(container);
+    cancel();
+  }
+}
+
 /** Safely detects reduced-motion preference without crashing in SSR or JSDOM. */
 export function prefersReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -21,6 +31,7 @@ export function animateLiquidExpand(
   },
 ): () => void {
   if (!container) return () => {};
+  cancelPendingCollapse(container);
 
   const reduce = prefersReducedMotion();
   const duration = options?.duration ?? 0.42;
@@ -93,9 +104,33 @@ export function animateLiquidCollapse(
   onComplete: () => void,
   duration = 0.18,
 ): void {
-  if (!container || prefersReducedMotion()) {
+  if (!container) {
     onComplete();
     return;
+  }
+  cancelPendingCollapse(container);
+  if (prefersReducedMotion()) {
+    onComplete();
+    return;
+  }
+
+  let settled = false;
+  let timerId: number | undefined;
+  const finishOnce = () => {
+    if (settled) return;
+    settled = true;
+    if (timerId !== undefined) window.clearTimeout(timerId);
+    pendingCollapseCancels.delete(container);
+    onComplete();
+  };
+
+  pendingCollapseCancels.set(container, () => {
+    settled = true;
+    if (timerId !== undefined) window.clearTimeout(timerId);
+  });
+
+  if (typeof window !== "undefined") {
+    timerId = window.setTimeout(finishOnce, Math.round(duration * 1000) + 80);
   }
 
   gsap.killTweensOf(container);
@@ -107,7 +142,7 @@ export function animateLiquidCollapse(
     filter: "blur(4px)",
     duration,
     ease: "power2.in",
-    onComplete,
+    onComplete: finishOnce,
   });
 }
 
@@ -167,6 +202,7 @@ export function animateLiquidModeSwap(
   },
 ): () => void {
   if (!container) return () => {};
+  cancelPendingCollapse(container);
 
   const reduce = prefersReducedMotion();
   const duration = options?.duration ?? 0.42;

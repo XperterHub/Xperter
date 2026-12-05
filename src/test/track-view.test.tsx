@@ -40,20 +40,29 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     window.localStorage.clear();
   });
 
-  it("renders Track Overview with Spent & Remaining KPIs, Liquid Glass dropdown categories, and zero cross-page links", async () => {
+  it("renders Track Overview with unified Spent & Remaining pulse, wide Graph Viewer dropdown, and zero cross-page links", async () => {
     const { container } = render(<TrackPage />);
 
     expect(screen.getByTestId("track-page-root")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Track" })).toBeInTheDocument();
 
-    // Only Spent this month & Remaining this month KPIs remain
+    // Daily tab is removed from sub-navigation
+    expect(screen.queryByTestId("track-tab-daily")).toBeNull();
+    expect(screen.getByTestId("track-tab-overview")).toBeInTheDocument();
+    expect(screen.getByTestId("track-tab-expenses")).toBeInTheDocument();
+    expect(screen.getByTestId("track-tab-invest")).toBeInTheDocument();
+    expect(screen.getByTestId("track-tab-settings")).toBeInTheDocument();
+
+    // Unified Spent this month & Remaining this month KPIs remain
     expect(screen.getByText("Spent this month")).toBeInTheDocument();
     expect(screen.getByText("Remaining this month")).toBeInTheDocument();
     expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹5,560.02");
     expect(screen.getByTestId("kpi-remaining-month")).toHaveTextContent("₹3,439.98");
     expect(screen.getByTestId("track-kpi-savings-left")).toHaveTextContent("₹3,439.98");
 
-    // Removed KPI cards, empty Overview banner, & warning threshold copy must be absent
+    // Removed sections must all be absent
+    expect(screen.queryByText(/Category Budgets/i)).toBeNull();
+    expect(screen.queryByText(/Monthly Cash Flow/i)).toBeNull();
     expect(screen.queryByText("Monthly budget")).toBeNull();
     expect(screen.queryByText("Avg per day so far")).toBeNull();
     expect(screen.queryByText("Top category")).toBeNull();
@@ -61,23 +70,31 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.queryByText(/No expenses in/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /Add Expense/i })).toBeNull();
 
-    // Category Budgets & Spend starts collapsed as a clean dropdown panel
-    const toggleBtn = screen.getByTestId("category-budgets-dropdown-toggle");
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByTestId("category-budgets-dropdown-panel")).toBeNull();
+    // Wide Graph Viewer defaults to Daily Spend & Remaining Balance and switches cleanly via dropdown
+    const graphViewer = screen.getByTestId("track-graph-viewer");
+    expect(
+      within(graphViewer).getByRole("heading", { name: "Daily Spend & Remaining Balance" }),
+    ).toBeInTheDocument();
+    // Separate Payment Methods card is removed from Overview
+    expect(within(graphViewer).queryByRole("heading", { name: "Payment Methods" })).toBeNull();
 
-    // Expanding shows active category spend rows
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
-    const panel = screen.getByTestId("category-budgets-dropdown-panel");
-    expect(within(panel).getByText("Food & Dining")).toBeInTheDocument();
-    expect(within(panel).getByText("Other")).toBeInTheDocument();
+    // Switch dropdown -> Payment Methods
+    fireEvent.click(within(graphViewer).getByTestId("graph-viewer-select"));
+    fireEvent.click(await screen.findByRole("option", { name: /Payment Methods/i }));
+    expect(
+      within(graphViewer).getByRole("heading", { name: "Payment Methods" }),
+    ).toBeInTheDocument();
+    expect(within(graphViewer).getByText("UPI")).toBeInTheDocument();
+    expect(within(graphViewer).getByText("Credit Card")).toBeInTheDocument();
 
-    // Selecting a single category via dropdown switches to focused detail view
-    fireEvent.click(screen.getByTestId("category-budgets-select"));
-    const foodOption = await screen.findByRole("option", { name: /Food & Dining/i });
-    fireEvent.click(foodOption);
-    expect(within(screen.getByTestId("category-budgets-dropdown-panel")).getByRole("button", { name: /Inspect Ledger/i })).toBeInTheDocument();
+    // Switch dropdown -> Spending by Category -> clicking active category pill navigates to filtered Expenses
+    fireEvent.click(within(graphViewer).getByTestId("graph-viewer-select"));
+    fireEvent.click(await screen.findByRole("option", { name: /Spending by Category/i }));
+    expect(
+      within(graphViewer).getByRole("heading", { name: "Spending by Category" }),
+    ).toBeInTheDocument();
+    const foodPill = within(graphViewer).getByRole("button", { name: /Food & Dining/i });
+    expect(within(graphViewer).getByRole("button", { name: /Other/i })).toBeInTheDocument();
 
     // Uses Xperter frost-panel & Liquid Glass lens animation classes
     expect(container.querySelector(".frost-panel.box-lens-open")).not.toBeNull();
@@ -85,6 +102,10 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     // Never interconnects to other workspace pages
     const links = container.querySelectorAll("a[href]");
     expect(links.length).toBe(0);
+
+    // Navigating via category pill filters Expenses cleanly
+    fireEvent.click(foodPill);
+    expect(screen.getByText("Buy lunch from WOW! China for Dinner")).toBeInTheDocument();
   });
 
   it("switches months to November 2026 and updates Spent & Remaining KPIs cleanly", () => {
@@ -158,14 +179,11 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹6,000.02");
     expect(screen.getByTestId("track-kpi-savings-left")).toHaveTextContent("₹2,999.98");
 
-    // Add a negative refund via Daily tab's Day Detail Modal
-    fireEvent.click(screen.getByTestId("track-tab-daily"));
-    fireEvent.click(screen.getByTestId("daily-row-2026-12-01"));
-    const logOnDayBtn = await screen.findByRole("button", { name: /Log on 12-01/i });
-    fireEvent.click(logOnDayBtn);
-
+    // Add a negative refund via Log Expense modal
+    fireEvent.click(screen.getByTestId("track-add-expense-btn"));
     const refundModal = await screen.findByTestId("track-expense-dialog");
     expect(within(refundModal).queryByTestId("travel-destination-fields")).toBeNull();
+    fireEvent.change(within(refundModal).getByLabelText("Date"), { target: { value: "2026-12-01" } });
     fireEvent.change(within(refundModal).getByLabelText(/Amount/i), { target: { value: "100" } });
     fireEvent.click(within(refundModal).getByRole("button", { name: "Mark Refund" }));
     fireEvent.change(within(refundModal).getByLabelText("Description"), {
@@ -177,20 +195,15 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
       expect(screen.queryByTestId("track-expense-dialog")).toBeNull();
     });
 
-    fireEvent.click(screen.getByTestId("track-tab-overview"));
     expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹5,900.02");
   });
 
-  it("supports switching across Expenses, Daily, Investments, and Settings without Warning Threshold or Saved Places", async () => {
+  it("supports switching across Expenses, Investments, and Settings without Category Budgets or Daily", async () => {
     render(<TrackPage />);
 
     // Review Claims click-through from Overview -> Expenses
     fireEvent.click(screen.getByRole("button", { name: "Review Claims" }));
     expect(screen.getByText("Buy lunch from WOW! China for Dinner")).toBeInTheDocument();
-
-    // Daily tab
-    fireEvent.click(screen.getByTestId("track-tab-daily"));
-    expect(screen.getByTestId("daily-row-2026-12-11")).toHaveTextContent("₹1,000");
 
     // Investments tab -> toggle auto-pay off
     fireEvent.click(screen.getByTestId("track-tab-invest"));
@@ -202,49 +215,30 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     expect(screen.getByTestId("track-invest-deducted")).toHaveTextContent("₹0");
     expect(screen.getByTestId("salary-after-investments")).toHaveTextContent("₹10,000");
 
-    // Settings tab -> verify removed sections + compact Currency + slide-gated Category Budgets
+    // Settings tab -> verify Category Budgets, Warning Threshold & Saved Places removed + compact Currency works
     fireEvent.click(screen.getByTestId("track-tab-settings"));
+    expect(screen.queryByText(/Category Budgets/i)).toBeNull();
+    expect(screen.queryByTestId("category-budgets-switch")).toBeNull();
     expect(screen.queryByText(/Warning Threshold/i)).toBeNull();
     expect(screen.queryByText(/Saved Places/i)).toBeNull();
     expect(screen.getByRole("radiogroup", { name: "Currency symbol" })).toBeInTheDocument();
-
-    // Category Budgets list starts hidden behind the slide switch
-    expect(screen.queryByTestId("category-budgets-panel")).toBeNull();
-    fireEvent.click(screen.getByTestId("category-budgets-switch"));
-    expect(await screen.findByTestId("category-budgets-panel")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Monthly Salary/i), {
       target: { value: "20000" },
     });
     expect(screen.getByTestId("profile-annual-salary")).toHaveTextContent("₹2,40,000");
     fireEvent.click(screen.getByTestId("save-profile-btn"));
-    fireEvent.click(screen.getByTestId("apply-salary-pct-btn"));
-    expect(screen.getByTestId("settings-total-budget")).toHaveTextContent("₹13,320");
 
     // Switch currency symbol cleanly via compact bar
     fireEvent.click(screen.getByRole("radio", { name: "$" }));
     expect(screen.getByTestId("profile-annual-salary")).toHaveTextContent("$240,000");
   });
 
-  it("preserves decimal/empty numeric editing, auto-syncs valid salary edits across tabs, supports pre-toggled refund sign, and retains Expenses filters across month updates", async () => {
+  it("auto-syncs valid salary edits across tabs, supports pre-toggled refund sign, and retains Expenses filters across month updates", async () => {
     render(<TrackPage />);
 
-    // 1. Settings: enable Category Budgets slide switch, then verify decimal 1.6% edit works cleanly
+    // 1. Settings Income: negative salary shows validation error; valid edit auto-syncs on tab change
     fireEvent.click(screen.getByTestId("track-tab-settings"));
-    fireEvent.click(screen.getByTestId("category-budgets-switch"));
-    await screen.findByTestId("category-budgets-panel");
-
-    const foodPctInput = screen.getByLabelText("Food & Dining salary percent") as HTMLInputElement;
-    fireEvent.focus(foodPctInput);
-    fireEvent.change(foodPctInput, { target: { value: "" } });
-    expect(foodPctInput.value).toBe("");
-    fireEvent.change(foodPctInput, { target: { value: "1." } });
-    expect(foodPctInput.value).toBe("1.");
-    fireEvent.change(foodPctInput, { target: { value: "1.6" } });
-    expect(foodPctInput.value).toBe("1.6");
-    fireEvent.blur(foodPctInput);
-
-    // 2. Settings Income: negative salary shows validation error; valid edit auto-syncs on tab change
     const salaryInput = screen.getByLabelText(/Monthly Salary/i) as HTMLInputElement;
     fireEvent.focus(salaryInput);
     fireEvent.change(salaryInput, { target: { value: "-500" } });

@@ -1,14 +1,18 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import {
+  Activity,
+  BarChart3,
   CreditCard,
   FileCheck2,
-  Flame,
-  Info,
-  Layers,
   PiggyBank,
   Wallet,
 } from "lucide-react";
@@ -28,64 +32,34 @@ import {
 import {
   formatCurrency,
   formatPercent,
-  type CategoryBudgetStatus,
   type TrackDashboardSnapshot,
 } from "@/lib/track-tracker";
-import { animateLiquidCollapse, animateLiquidExpand } from "./track-motion";
+import { animateLiquidModeSwap } from "./track-motion";
 
+const DailySpendChart = lazy(() =>
+  import("./TrackCharts").then((m) => ({ default: m.DailySpendChart })),
+);
 const CategorySpendChart = lazy(() =>
   import("./TrackCharts").then((m) => ({ default: m.CategorySpendChart })),
 );
+const PaymentMethodsChart = lazy(() =>
+  import("./TrackCharts").then((m) => ({ default: m.PaymentMethodsChart })),
+);
 
-export type TrackTabKey =
-  | "overview"
-  | "expenses"
-  | "daily"
-  | "investments"
-  | "settings";
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-interface TrackOverviewTabProps {
-  snapshot: TrackDashboardSnapshot;
-  currencySymbol: string;
-  onNavigateTab: (
-    tab: TrackTabKey,
-    options?: { category?: string; claimFilter?: "Yes"; openBudgets?: boolean },
-  ) => void;
-}
+export type TrackTabKey = "overview" | "expenses" | "investments" | "settings";
+export type OverviewGraphKey = "daily" | "category" | "payment";
 
-function StatusBadge({ status }: { status: CategoryBudgetStatus }) {
-  switch (status) {
-    case "Over budget":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
-          <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>Over budget</span>
-        </span>
-      );
-    case "Warning":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/18 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>Warning</span>
-        </span>
-      );
-    case "On track":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>On track</span>
-        </span>
-      );
-    case "No budget":
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-          <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>No budget</span>
-        </span>
-      );
-  }
-}
+const GRAPH_VIEW_OPTIONS: Array<{
+  key: OverviewGraphKey;
+  label: string;
+  icon: typeof Activity;
+}> = [
+  { key: "daily", label: "Daily Spend & Remaining Balance", icon: Activity },
+  { key: "category", label: "Spending by Category", icon: BarChart3 },
+  { key: "payment", label: "Payment Methods", icon: CreditCard },
+];
 
 const SHORT_CATEGORY_LABELS: Record<string, string> = {
   "Food & Dining": "Food",
@@ -102,650 +76,281 @@ const SHORT_CATEGORY_LABELS: Record<string, string> = {
   Other: "Other",
 };
 
+interface TrackOverviewTabProps {
+  snapshot: TrackDashboardSnapshot;
+  currencySymbol: string;
+  onNavigateTab: (
+    tab: TrackTabKey,
+    options?: { category?: string; claimFilter?: "Yes" },
+  ) => void;
+}
+
 export function TrackOverviewTab({
   snapshot,
   currencySymbol,
   onNavigateTab,
 }: TrackOverviewTabProps) {
-  const [categoryViewMode, setCategoryViewMode] = useState<string>("active");
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
-  const [renderCategoryPanel, setRenderCategoryPanel] = useState(false);
-  const categoryPanelRef = useRef<HTMLDivElement>(null);
-  const shouldAnimateCategoryExpandRef = useRef(false);
+  const [graphView, setGraphView] = useState<OverviewGraphKey>("daily");
+  const graphPanelRef = useRef<HTMLDivElement>(null);
+  const graphPrevHeightRef = useRef<number | null>(null);
+  const graphDirectionRef = useRef<number>(1);
+  const hasSwitchedGraphRef = useRef(false);
 
   const activeCategoryBreakdown = useMemo(
-    () => snapshot.categoryBreakdown.filter((c) => c.spent !== 0 || c.monthlyBudget > 0),
+    () =>
+      snapshot.categoryBreakdown
+        .filter((c) => c.spent !== 0)
+        .sort((a, b) => b.spent - a.spent),
     [snapshot.categoryBreakdown],
   );
-  const activeCategoryChartData = useMemo(
+
+  const activeCategoryChartData = useMemo(() => {
+    const absSum = activeCategoryBreakdown.reduce((s, c) => s + Math.max(0, c.spent), 0);
+    return activeCategoryBreakdown.map((c) => ({
+      name:
+        SHORT_CATEGORY_LABELS[c.name] ??
+        (c.name.length > 9 ? `${c.name.slice(0, 8)}…` : c.name),
+      fullName: c.name,
+      spent: Math.max(0, c.spent),
+      transactionCount: c.transactionCount,
+      share: absSum > 0 ? Math.max(0, c.spent) / absSum : 0,
+    }));
+  }, [activeCategoryBreakdown]);
+
+  const dailyChartData = useMemo(
     () =>
-      activeCategoryBreakdown.map((c) => ({
-        name:
-          SHORT_CATEGORY_LABELS[c.name] ??
-          (c.name.length > 8 ? `${c.name.slice(0, 7)}…` : c.name),
-        fullName: c.name,
-        spent: Math.max(0, c.spent),
-        budget: c.monthlyBudget,
-        status: c.status,
+      snapshot.dailyRows.map((r) => ({
+        day: String(r.dayNumber),
+        date: r.date,
+        spent: Math.max(0, r.spent),
+        balanceLeft: r.balanceLeft,
+        invested: r.invested,
       })),
-    [activeCategoryBreakdown],
+    [snapshot.dailyRows],
   );
 
-  useEffect(() => {
-    if (!renderCategoryPanel || !categoryDropdownOpen || !shouldAnimateCategoryExpandRef.current) {
-      return;
-    }
-    shouldAnimateCategoryExpandRef.current = false;
-    return animateLiquidExpand(categoryPanelRef.current, {
-      itemSelector: ".cat-dropdown-item",
-      duration: 0.4,
-      stagger: 0.025,
-    });
-  }, [renderCategoryPanel, categoryDropdownOpen, categoryViewMode]);
-
-  const toggleCategoryDropdown = () => {
-    const next = !categoryDropdownOpen;
-    triggerSettingsHaptic(next);
-    playSettingsLiquidSound(next);
-    if (next) {
-      shouldAnimateCategoryExpandRef.current = true;
-      setCategoryDropdownOpen(true);
-      setRenderCategoryPanel(true);
-    } else {
-      shouldAnimateCategoryExpandRef.current = false;
-      setCategoryDropdownOpen(false);
-      animateLiquidCollapse(
-        categoryPanelRef.current,
-        () => setRenderCategoryPanel(false),
-        0.24,
-      );
-    }
-  };
-
-  const handleSelectCategoryView = (nextValue: string) => {
-    setCategoryViewMode(nextValue);
-    triggerSettingsHaptic(true);
-    playSettingsLiquidSound(true);
-    shouldAnimateCategoryExpandRef.current = true;
-    setCategoryDropdownOpen(true);
-    setRenderCategoryPanel(true);
-  };
-
-  const hasBudgetPlan = snapshot.totalMonthlyBudget > 0;
-  const remainingThisMonth = hasBudgetPlan ? snapshot.budgetRemaining : snapshot.savingsLeft;
-  const displayedCategoryRows = useMemo(
+  const paymentChartData = useMemo(
     () =>
-      categoryViewMode === "active"
-        ? activeCategoryBreakdown
-        : categoryViewMode === "all"
-          ? snapshot.categoryBreakdown
-          : snapshot.categoryBreakdown.filter((c) => c.name === categoryViewMode),
-    [categoryViewMode, activeCategoryBreakdown, snapshot.categoryBreakdown],
+      snapshot.paymentMethodBreakdown.map((pm) => ({
+        method: pm.method,
+        spent: Math.max(0, pm.spent),
+        share: pm.shareOfMonth,
+        transactionCount: pm.transactionCount,
+      })),
+    [snapshot.paymentMethodBreakdown],
   );
-  const selectedSingleCategory =
-    categoryViewMode !== "active" && categoryViewMode !== "all"
-      ? (displayedCategoryRows[0] ?? null)
-      : null;
 
-  const hasAnyBudgets = useMemo(
-    () => activeCategoryChartData.some((d) => d.budget > 0),
-    [activeCategoryChartData],
-  );
+  const endingBalance =
+    snapshot.dailyRows[snapshot.dailyRows.length - 1]?.balanceLeft ?? snapshot.savingsLeft;
+  const remainingThisMonth = snapshot.savingsLeft;
 
   const salaryTotal = Math.max(1, snapshot.salary);
-  const investedPctOfSalary = Math.min(
+  const investedPct = Math.min(
     100,
     Math.max(0, (snapshot.actualAutoInvested / salaryTotal) * 100),
   );
-  const spentPctOfSalary = Math.min(
-    100 - investedPctOfSalary,
+  const spentPct = Math.min(
+    100 - investedPct,
     Math.max(0, (snapshot.monthSpent / salaryTotal) * 100),
   );
-  const savingsPctOfSalary = Math.max(0, 100 - investedPctOfSalary - spentPctOfSalary);
+  const remainingPct = Math.max(0, 100 - investedPct - spentPct);
+
+  const topPaymentMethod = useMemo(
+    () =>
+      [...snapshot.paymentMethodBreakdown].sort((a, b) => b.spent - a.spent)[0] ?? null,
+    [snapshot.paymentMethodBreakdown],
+  );
+  const activePaymentMethodsCount = useMemo(
+    () => snapshot.paymentMethodBreakdown.filter((pm) => pm.spent !== 0).length,
+    [snapshot.paymentMethodBreakdown],
+  );
+
+  useIsomorphicLayoutEffect(() => {
+    if (!hasSwitchedGraphRef.current) return;
+    hasSwitchedGraphRef.current = false;
+    return animateLiquidModeSwap(graphPanelRef.current, {
+      prevHeight: graphPrevHeightRef.current,
+      direction: graphDirectionRef.current,
+      stageSelector: ".graph-viewer-stage",
+      duration: 0.4,
+    });
+  }, [graphView]);
+
+  const handleSelectGraphView = (nextKey: string) => {
+    const next = nextKey as OverviewGraphKey;
+    if (next === graphView) return;
+    triggerSettingsHaptic(true);
+    playSettingsLiquidSound(true);
+    const prevIdx = GRAPH_VIEW_OPTIONS.findIndex((o) => o.key === graphView);
+    const nextIdx = GRAPH_VIEW_OPTIONS.findIndex((o) => o.key === next);
+    graphPrevHeightRef.current = graphPanelRef.current?.offsetHeight ?? null;
+    graphDirectionRef.current = nextIdx >= prevIdx ? 1 : -1;
+    hasSwitchedGraphRef.current = true;
+    setGraphView(next);
+  };
+
+  const activeGraphMeta =
+    GRAPH_VIEW_OPTIONS.find((o) => o.key === graphView) ?? GRAPH_VIEW_OPTIONS[0]!;
+  const ActiveGraphIcon = activeGraphMeta.icon;
 
   return (
-    <div className="space-y-5">
-      {/* Primary KPI Grid (2 Balanced Liquid Glass Cards) */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {/* Card 1: Spent this month */}
+    <div className="space-y-4">
+      {/* Tier 1: Unified Executive Pulse + Company Claims Rail */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left: Unified Spent & Remaining Financial Pulse Surface */}
         <GlassCard
           variant="panel"
-          padding="sm"
+          padding="none"
           style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between gap-3 border border-glass-edge"
+          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-5 sm:p-6 lg:col-span-8"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Spent this month</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-              <Wallet className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
-          <div>
-            <p
-              data-testid="track-kpi-month-spent"
-              className="text-2xl font-light tracking-[-0.03em] tabular-nums text-foreground sm:text-3xl"
-            >
-              {formatCurrency(snapshot.monthSpent, currencySymbol)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {snapshot.transactionCount} transaction{snapshot.transactionCount === 1 ? "" : "s"}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 border-t border-glass-edge pt-2.5 text-[11px]">
-            <div>
-              <span suppressHydrationWarning className="block text-muted-foreground">
-                Today ({snapshot.todayIso.slice(5)})
-              </span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(snapshot.todaySpent, currencySymbol)}
-              </span>
-            </div>
-            <div>
-              <span
-                className="block text-muted-foreground"
-                title={`${snapshot.weekStartIso} to ${snapshot.weekEndIso}`}
-              >
-                {snapshot.isCurrentMonth ? "This week (Mon–Sun)" : "Current week (Mon–Sun)"}
-              </span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(snapshot.weekSpent, currencySymbol)}
-              </span>
-            </div>
-          </div>
-        </GlassCard>
-
-        {/* Card 2: Remaining this month */}
-        <GlassCard
-          variant="panel"
-          padding="sm"
-          style={{ "--box-delay": "60ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between gap-3 border border-glass-edge"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Remaining this month</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-              <PiggyBank className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
-          <div>
-            <p
-              data-testid="kpi-remaining-month"
-              className={`text-2xl font-light tracking-[-0.03em] tabular-nums sm:text-3xl ${
-                remainingThisMonth < 0
-                  ? "text-rose-600 dark:text-rose-400"
-                  : "text-emerald-700 dark:text-emerald-300"
-              }`}
-            >
-              {formatCurrency(remainingThisMonth, currencySymbol)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {hasBudgetPlan
-                ? `Of ${formatCurrency(snapshot.totalMonthlyBudget, currencySymbol)} budget · ${formatPercent(snapshot.budgetUsedRatio ?? 0)} used`
-                : `Left from ${formatCurrency(snapshot.availableAfterInvestments, currencySymbol)} after investments`}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 border-t border-glass-edge pt-2.5 text-[11px]">
-            <div>
-              <span className="block text-muted-foreground">Monthly salary</span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(snapshot.salary, currencySymbol)}
-              </span>
-            </div>
-            <div>
-              <span className="block text-muted-foreground">
-                {hasBudgetPlan ? "Savings left" : "Auto-invested"}
-              </span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(
-                  hasBudgetPlan ? snapshot.savingsLeft : snapshot.actualAutoInvested,
-                  currencySymbol,
-                )}
-              </span>
-            </div>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Charts & Payment Methods Row */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Category Spend Visual */}
-        <GlassCard
-          variant="panel"
-          padding="md"
-          style={{ "--box-delay": "180ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge lg:col-span-7"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-medium text-foreground">Spending by Category</h2>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-              <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
-                {snapshot.monthStartIso.slice(5)} – {snapshot.monthEndIso.slice(5)}
-              </span>
-              <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
-                {activeCategoryChartData.length} active
-              </span>
-            </div>
-          </div>
-
-          {activeCategoryChartData.length === 0 ? (
-            <div className="flex h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge text-center text-xs text-muted-foreground">
-              <p>No active category spending in {snapshot.monthLabel}.</p>
-            </div>
-          ) : (
-            <Suspense
-              fallback={<div className="h-[220px] w-full animate-pulse rounded-2xl bg-foreground/5" />}
-            >
-              <CategorySpendChart
-                data={activeCategoryChartData}
-                hasAnyBudgets={hasAnyBudgets}
-                currencySymbol={currencySymbol}
-                watchKey={snapshot.monthStartIso}
-              />
-            </Suspense>
-          )}
-        </GlassCard>
-
-        {/* Payment Method Breakdown */}
-        <GlassCard
-          variant="panel"
-          padding="md"
-          style={{ "--box-delay": "220ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge lg:col-span-5"
-        >
-          <div>
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                <h2 className="text-base font-medium text-foreground">Payment Methods</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-glass-edge">
+            {/* Metric 1: Spent this month */}
+            <div className="flex flex-col justify-between gap-4 sm:pr-6">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Spent this month
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
-              <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                Total {formatCurrency(snapshot.monthSpent, currencySymbol)}
-              </span>
-            </div>
 
-            <div className="space-y-2.5">
-              {snapshot.paymentMethodBreakdown.map((pm) => {
-                const widthPct = Math.min(100, Math.max(0, pm.shareOfMonth * 100));
-                return (
-                  <div key={pm.method} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-foreground">{pm.method}</span>
-                      <div className="flex items-center gap-2 tabular-nums">
-                        <span className="text-muted-foreground">
-                          {snapshot.monthSpent !== 0 ? formatPercent(pm.shareOfMonth, 0) : "0%"}
-                        </span>
-                        <span className="min-w-[4.5rem] text-right font-semibold text-foreground">
-                          {formatCurrency(pm.spent, currencySymbol)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all duration-500"
-                        style={{ width: `${widthPct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Category Budgets & Spend — Liquid Glass Dropdown Viewing Style */}
-      <GlassCard
-        variant="panel"
-        padding="md"
-        style={{ "--box-delay": "240ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge"
-      >
-        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-medium text-foreground">
-                Category Budgets &amp; Spend
-              </h2>
-              <span className="rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
-                {activeCategoryBreakdown.length}/{snapshot.categoryBreakdown.length} active
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={categoryViewMode} onValueChange={handleSelectCategoryView}>
-              <SelectTrigger
-                data-testid="category-budgets-select"
-                aria-label="Select category view"
-                className="glass-input h-8 w-48 rounded-full border-glass-edge px-3 text-xs"
-              >
-                <SelectValue placeholder="Choose category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active" className="rounded-xl text-xs">
-                  Active Categories ({activeCategoryBreakdown.length})
-                </SelectItem>
-                <SelectItem value="all" className="rounded-xl text-xs">
-                  All Categories ({snapshot.categoryBreakdown.length})
-                </SelectItem>
-                {snapshot.categoryBreakdown.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.name} className="rounded-xl text-xs">
-                    {cat.name}
-                    {cat.spent !== 0
-                      ? ` · ${formatCurrency(cat.spent, currencySymbol)}`
-                      : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              data-testid="category-budgets-dropdown-toggle"
-              aria-expanded={categoryDropdownOpen}
-              onClick={toggleCategoryDropdown}
-              className="glass settings-trigger-btn h-8 gap-1.5 rounded-full border border-glass-edge px-3 text-xs font-medium"
-            >
-              <span>{categoryDropdownOpen ? "Hide" : "Expand"}</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-300 ${
-                  categoryDropdownOpen ? "rotate-180" : ""
-                }`}
-                aria-hidden="true"
-              />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onNavigateTab("settings", { openBudgets: true })}
-              className="glass settings-trigger-btn h-8 rounded-full border border-glass-edge px-3 text-xs"
-            >
-              Adjust Budgets
-            </Button>
-          </div>
-        </div>
-
-        {/* Always-Visible Compact Total Strip */}
-        <div className="mt-3 grid grid-cols-1 gap-2 rounded-2xl border border-glass-edge bg-glass/45 px-3.5 py-2.5 text-xs sm:grid-cols-3">
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-[11px] text-muted-foreground">Total Budget</span>
-            <p className="font-semibold tabular-nums text-foreground">
-              {formatCurrency(snapshot.totalMonthlyBudget, currencySymbol)}
-            </p>
-          </div>
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-[11px] text-muted-foreground">Category Spend</span>
-            <p className="font-semibold tabular-nums text-foreground">
-              {formatCurrency(snapshot.monthSpent, currencySymbol)}
-            </p>
-          </div>
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-[11px] text-muted-foreground">Remaining</span>
-            <p
-              className={`font-semibold tabular-nums ${
-                remainingThisMonth < 0
-                  ? "text-rose-600 dark:text-rose-400"
-                  : "text-emerald-700 dark:text-emerald-300"
-              }`}
-            >
-              {formatCurrency(remainingThisMonth, currencySymbol)}
-            </p>
-          </div>
-        </div>
-
-        {/* Dropdown Expanded Content (Animated with GSAP) */}
-        {renderCategoryPanel && (
-          <div
-            ref={categoryPanelRef}
-            data-testid="category-budgets-dropdown-panel"
-            className="mt-3 border-t border-glass-edge pt-3"
-          >
-            {selectedSingleCategory ? (
-              <div className="cat-dropdown-item glass flex flex-col justify-between gap-3 rounded-2xl border border-glass-edge p-4 sm:flex-row sm:items-center">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {selectedSingleCategory.name}
-                    </h3>
-                    <StatusBadge status={selectedSingleCategory.status} />
-                  </div>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {selectedSingleCategory.transactionCount} transaction
-                    {selectedSingleCategory.transactionCount === 1 ? "" : "s"} · Budget:{" "}
-                    {formatCurrency(selectedSingleCategory.monthlyBudget, currencySymbol)} · Spent:{" "}
-                    <strong className="text-foreground">
-                      {formatCurrency(selectedSingleCategory.spent, currencySymbol)}
-                    </strong>
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="text-left sm:text-right">
-                    <span className="block text-[10px] text-muted-foreground">Remaining</span>
-                    <span
-                      className={`text-sm font-semibold tabular-nums ${
-                        selectedSingleCategory.remaining < 0
-                          ? "text-rose-600 dark:text-rose-400"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {formatCurrency(selectedSingleCategory.remaining, currencySymbol)}
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() =>
-                      onNavigateTab("expenses", { category: selectedSingleCategory.name })
-                    }
-                    className="btn-ink settings-trigger-btn h-8 gap-1 rounded-full px-3.5 text-xs font-semibold"
-                  >
-                    <span>Inspect Ledger</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            ) : displayedCategoryRows.length === 0 ? (
-              <div className="cat-dropdown-item flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-glass-edge py-6 text-center text-xs text-muted-foreground">
-                <p>No active category spend or budgets in {snapshot.monthLabel}.</p>
-                <button
-                  type="button"
-                  onClick={() => handleSelectCategoryView("all")}
-                  className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+              <div>
+                <p
+                  data-testid="track-kpi-month-spent"
+                  className="text-3xl font-light tracking-[-0.04em] tabular-nums text-foreground sm:text-4xl"
                 >
-                  View all {snapshot.categoryBreakdown.length} categories
-                </button>
+                  {formatCurrency(snapshot.monthSpent, currencySymbol)}
+                </p>
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {snapshot.transactionCount} transaction
+                  {snapshot.transactionCount === 1 ? "" : "s"}
+                </p>
               </div>
-            ) : (
-              <div className="glass-scroll overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-glass-edge text-[11px] font-medium text-muted-foreground">
-                      <th className="py-2 pr-3">Category</th>
-                      <th className="px-3 py-2 text-right">Monthly Budget</th>
-                      <th className="px-3 py-2 text-right">Spent</th>
-                      <th className="px-3 py-2 text-right">Remaining</th>
-                      <th className="px-3 py-2 text-right">% Used</th>
-                      <th className="py-2 pl-3 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-glass-edge/60">
-                    {displayedCategoryRows.map((cat) => (
-                      <tr
-                        key={cat.id}
-                        onClick={() => onNavigateTab("expenses", { category: cat.name })}
-                        className="cat-dropdown-item cursor-pointer transition-colors hover:bg-glass/60"
-                      >
-                        <td className="py-2.5 pr-3 font-medium text-foreground">
-                          <span>{cat.name}</span>
-                          {cat.transactionCount > 0 && (
-                            <span className="ml-1.5 text-[10px] text-muted-foreground">
-                              ({cat.transactionCount})
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                          {formatCurrency(cat.monthlyBudget, currencySymbol)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">
-                          {formatCurrency(cat.spent, currencySymbol)}
-                        </td>
-                        <td
-                          className={`px-3 py-2.5 text-right tabular-nums ${
-                            cat.remaining < 0
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-foreground"
-                          }`}
-                        >
-                          {formatCurrency(cat.remaining, currencySymbol)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                          {cat.usedRatio !== null ? formatPercent(cat.usedRatio) : "—"}
-                        </td>
-                        <td className="py-2.5 pl-3 text-right">
-                          <StatusBadge status={cat.status} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-      </GlassCard>
 
-      {/* Bottom Row: Monthly Cash Flow + Company Claims */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Monthly Cash Flow */}
-        <GlassCard
-          variant="panel"
-          padding="md"
-          style={{ "--box-delay": "270ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge lg:col-span-7"
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-medium text-foreground">Monthly Cash Flow</h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTab("investments")}
-              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-foreground/85 hover:text-foreground"
-            >
-              <span>Investments</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+              <div className="grid grid-cols-2 gap-3 border-t border-glass-edge/80 pt-3 text-[11px]">
+                <div>
+                  <span suppressHydrationWarning className="block text-muted-foreground">
+                    Today ({snapshot.todayIso.slice(5)})
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatCurrency(snapshot.todaySpent, currencySymbol)}
+                  </span>
+                </div>
+                <div>
+                  <span
+                    className="block text-muted-foreground"
+                    title={`${snapshot.weekStartIso} to ${snapshot.weekEndIso}`}
+                  >
+                    {snapshot.isCurrentMonth ? "This week" : "Current week"}
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatCurrency(snapshot.weekSpent, currencySymbol)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Metric 2: Remaining this month */}
+            <div className="flex flex-col justify-between gap-4 border-t border-glass-edge pt-5 sm:border-t-0 sm:pl-6 sm:pt-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Remaining this month
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
+                  <PiggyBank className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+
+              <div>
+                <p
+                  data-testid="kpi-remaining-month"
+                  className={`text-3xl font-light tracking-[-0.04em] tabular-nums sm:text-4xl ${
+                    remainingThisMonth < 0
+                      ? "text-rose-600 dark:text-rose-400"
+                      : "text-emerald-700 dark:text-emerald-300"
+                  }`}
+                >
+                  {formatCurrency(remainingThisMonth, currencySymbol)}
+                </p>
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  Left from {formatCurrency(snapshot.availableAfterInvestments, currencySymbol)}{" "}
+                  after investments
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 border-t border-glass-edge/80 pt-3 text-[11px]">
+                <div>
+                  <span className="block text-muted-foreground">Monthly salary</span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatCurrency(snapshot.salary, currencySymbol)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-muted-foreground">Auto-invested</span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatCurrency(snapshot.actualAutoInvested, currencySymbol)}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Salary Split Bar */}
+          {/* Integrated Salary Allocation Bar */}
           {snapshot.salary > 0 && (
-            <div className="mb-4 space-y-1.5">
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-foreground/10">
+            <div className="mt-5 space-y-1.5 border-t border-glass-edge pt-3.5">
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-foreground/10">
                 <div
                   title={`Invested: ${formatCurrency(snapshot.actualAutoInvested, currencySymbol)}`}
                   className="h-full bg-cyan-500 transition-all duration-500"
-                  style={{ width: `${investedPctOfSalary}%` }}
+                  style={{ width: `${investedPct}%` }}
                 />
                 <div
-                  title={`Expenses: ${formatCurrency(snapshot.monthSpent, currencySymbol)}`}
+                  title={`Spent: ${formatCurrency(snapshot.monthSpent, currencySymbol)}`}
                   className="h-full bg-amber-500 transition-all duration-500"
-                  style={{ width: `${spentPctOfSalary}%` }}
+                  style={{ width: `${spentPct}%` }}
                 />
                 <div
-                  title={`Savings left: ${formatCurrency(snapshot.savingsLeft, currencySymbol)}`}
+                  title={`Remaining: ${formatCurrency(snapshot.savingsLeft, currencySymbol)}`}
                   className="h-full bg-emerald-500 transition-all duration-500"
-                  style={{ width: `${savingsPctOfSalary}%` }}
+                  style={{ width: `${remainingPct}%` }}
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-cyan-500" aria-hidden="true" />
-                  Invested ({formatPercent(snapshot.actualAutoInvested / salaryTotal, 0)})
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-                  Expenses ({formatPercent(snapshot.monthSpent / salaryTotal, 0)})
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                  Savings left ({formatPercent(snapshot.actualSavingsRate, 1)})
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-cyan-500" aria-hidden="true" />
+                    Invested {formatPercent(snapshot.actualAutoInvested / salaryTotal, 0)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+                    Spent {formatPercent(snapshot.monthSpent / salaryTotal, 0)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                    Remaining {formatPercent(snapshot.actualSavingsRate, 1)}
+                  </span>
+                </div>
               </div>
             </div>
           )}
-
-          <div className="glass-scroll overflow-x-auto">
-            <table className="w-full min-w-[440px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-glass-edge text-[11px] font-medium text-muted-foreground">
-                  <th className="py-2 pr-3">Line Item</th>
-                  <th className="px-3 py-2 text-right">Planned</th>
-                  <th className="px-3 py-2 text-right">Actual</th>
-                  <th className="py-2 pl-3 text-right">Difference</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-glass-edge/60">
-                {snapshot.cashFlowRows.map((row) => (
-                  <tr
-                    key={row.key}
-                    className={row.key === "savings-left" ? "font-semibold" : ""}
-                  >
-                    <td className="py-2.5 pr-3 text-foreground">{row.label}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {row.isPercent
-                        ? formatPercent(row.planned)
-                        : formatCurrency(row.planned, currencySymbol)}
-                    </td>
-                    <td
-                      data-testid={`cashflow-actual-${row.key}`}
-                      className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground"
-                    >
-                      {row.isPercent
-                        ? formatPercent(row.actual)
-                        : formatCurrency(row.actual, currencySymbol)}
-                    </td>
-                    <td
-                      className={`py-2.5 pl-3 text-right tabular-nums ${
-                        row.difference === 0
-                          ? "text-muted-foreground"
-                          : row.key === "expenses"
-                            ? row.difference > 0
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-emerald-700 dark:text-emerald-300"
-                            : row.difference < 0
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-emerald-700 dark:text-emerald-300"
-                      }`}
-                    >
-                      {row.isPercent
-                        ? `${row.difference > 0 ? "+" : ""}${formatPercent(row.difference)}`
-                        : formatCurrency(row.difference, currencySymbol, { showSign: true })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </GlassCard>
 
-        {/* Company Claims */}
+        {/* Right: Company Claims Rail */}
         <GlassCard
           variant="panel"
-          padding="md"
-          style={{ "--box-delay": "300ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge lg:col-span-5"
+          padding="none"
+          style={{ "--box-delay": "70ms" } as CSSProperties}
+          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-5 lg:col-span-4"
         >
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FileCheck2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                <h2 className="text-base font-medium text-foreground">Company Claims</h2>
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-glass-edge bg-glass/70 text-foreground">
+                  <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <h2 className="text-sm font-medium text-foreground">Company Claims</h2>
               </div>
               <Button
                 type="button"
@@ -760,7 +365,7 @@ export function TrackOverviewTab({
 
             <div className="divide-y divide-glass-edge/60 text-xs">
               <div className="flex items-center justify-between py-2">
-                <span className="text-foreground">Marked as claim (Yes)</span>
+                <span className="text-foreground">Marked as claim</span>
                 <span className="font-semibold tabular-nums">
                   {formatCurrency(snapshot.claims.markedAmount, currencySymbol)}{" "}
                   <span className="font-normal text-muted-foreground">
@@ -769,7 +374,7 @@ export function TrackOverviewTab({
                 </span>
               </div>
               <div className="flex items-center justify-between py-2">
-                <span className="text-amber-800 dark:text-amber-300">Applied (waiting)</span>
+                <span className="text-amber-800 dark:text-amber-300">Applied</span>
                 <span className="font-medium tabular-nums">
                   {formatCurrency(snapshot.claims.appliedAmount, currencySymbol)}{" "}
                   <span className="text-muted-foreground">({snapshot.claims.appliedCount})</span>
@@ -789,24 +394,17 @@ export function TrackOverviewTab({
                   <span className="text-muted-foreground">({snapshot.claims.rejectedCount})</span>
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-muted-foreground">Yes, status not set</span>
-                <span className="font-medium tabular-nums">
-                  {formatCurrency(snapshot.claims.unsetAmount, currencySymbol)}{" "}
-                  <span className="text-muted-foreground">({snapshot.claims.unsetCount})</span>
-                </span>
-              </div>
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-glass-edge bg-glass/60 p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
-                Net after approved claims
+          <div className="mt-3 rounded-2xl border border-glass-edge bg-glass/60 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Net after approved
               </span>
               <span
                 data-testid="claims-net-after-approved"
-                className="text-base font-semibold tabular-nums text-foreground"
+                className="text-sm font-semibold tabular-nums text-foreground"
               >
                 {formatCurrency(snapshot.claims.netAfterApprovedClaims, currencySymbol)}
               </span>
@@ -814,6 +412,201 @@ export function TrackOverviewTab({
           </div>
         </GlassCard>
       </div>
+
+      {/* Tier 2: Full-Width Executive Graph Viewer with Unified Dropdown Switcher */}
+      <GlassCard
+        variant="panel"
+        padding="none"
+        data-testid="track-graph-viewer"
+        style={{ "--box-delay": "130ms" } as CSSProperties}
+        className="frost-panel box-lens-open border border-glass-edge p-5 sm:p-6"
+      >
+        <div className="flex flex-col justify-between gap-3 border-b border-glass-edge pb-4 md:flex-row md:items-center">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
+              <ActiveGraphIcon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="text-base font-medium text-foreground">{activeGraphMeta.label}</h2>
+
+            {/* Contextual Live Stat Pills */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+              {graphView === "daily" && (
+                <>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                    Total{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatCurrency(snapshot.monthSpent, currencySymbol)}
+                    </strong>
+                  </span>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                    End Balance{" "}
+                    <strong
+                      className={`font-semibold ${
+                        endingBalance < 0
+                          ? "text-rose-600 dark:text-rose-400"
+                          : "text-emerald-700 dark:text-emerald-300"
+                      }`}
+                    >
+                      {formatCurrency(endingBalance, currencySymbol)}
+                    </strong>
+                  </span>
+                </>
+              )}
+
+              {graphView === "category" && (
+                <>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                    {snapshot.monthStartIso.slice(5)} – {snapshot.monthEndIso.slice(5)}
+                  </span>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                    {activeCategoryChartData.length} active
+                  </span>
+                </>
+              )}
+
+              {graphView === "payment" && (
+                <>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                    Total{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatCurrency(snapshot.monthSpent, currencySymbol)}
+                    </strong>
+                  </span>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5">
+                    {activePaymentMethodsCount} active
+                    {topPaymentMethod && topPaymentMethod.spent > 0
+                      ? ` · Top: ${topPaymentMethod.method} (${formatPercent(topPaymentMethod.shareOfMonth, 0)})`
+                      : ""}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Easy Liquid Glass Graph Dropdown Switcher */}
+          <div className="shrink-0">
+            <Select value={graphView} onValueChange={handleSelectGraphView}>
+              <SelectTrigger
+                data-testid="graph-viewer-select"
+                aria-label="Select graph view"
+                className="glass-input settings-trigger-btn h-9 w-full rounded-full border-glass-edge px-4 text-xs font-medium md:w-[270px]"
+              >
+                <SelectValue placeholder="Choose graph" />
+              </SelectTrigger>
+              <SelectContent align="end" className="z-[100]">
+                {GRAPH_VIEW_OPTIONS.map(({ key, label, icon: OptionIcon }) => (
+                  <SelectItem key={key} value={key} className="rounded-xl text-xs">
+                    <span className="inline-flex items-center gap-2">
+                      <OptionIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                      <span>{label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Animated Wide Chart Viewport */}
+        <div ref={graphPanelRef} className="pt-4">
+          <div key={graphView} className="graph-viewer-stage">
+            {graphView === "daily" && (
+              <Suspense
+                fallback={
+                  <div className="h-[320px] w-full animate-pulse rounded-2xl bg-foreground/5" />
+                }
+              >
+                <DailySpendChart
+                  data={dailyChartData}
+                  currencySymbol={currencySymbol}
+                  watchKey={snapshot.monthStartIso}
+                />
+              </Suspense>
+            )}
+
+            {graphView === "category" && (
+              <div className="space-y-4">
+                {activeCategoryChartData.length === 0 ? (
+                  <div className="flex h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge text-center text-xs text-muted-foreground">
+                    <p>No active category spending in {snapshot.monthLabel}.</p>
+                  </div>
+                ) : (
+                  <>
+                    <Suspense
+                      fallback={
+                        <div className="h-[320px] w-full animate-pulse rounded-2xl bg-foreground/5" />
+                      }
+                    >
+                      <CategorySpendChart
+                        data={activeCategoryChartData}
+                        currencySymbol={currencySymbol}
+                        watchKey={snapshot.monthStartIso}
+                      />
+                    </Suspense>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-glass-edge pt-3">
+                      {activeCategoryChartData.map((cat) => (
+                        <button
+                          key={cat.fullName}
+                          type="button"
+                          onClick={() =>
+                            onNavigateTab("expenses", { category: cat.fullName })
+                          }
+                          className="glass settings-trigger-btn liquid-press inline-flex cursor-pointer items-center gap-2 rounded-full border border-glass-edge px-3 py-1 text-xs"
+                        >
+                          <span className="font-medium text-foreground">{cat.fullName}</span>
+                          <span className="tabular-nums text-muted-foreground">
+                            {formatCurrency(cat.spent, currencySymbol)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {graphView === "payment" && (
+              <div className="space-y-4">
+                <Suspense
+                  fallback={
+                    <div className="h-[320px] w-full animate-pulse rounded-2xl bg-foreground/5" />
+                  }
+                >
+                  <PaymentMethodsChart
+                    data={paymentChartData}
+                    currencySymbol={currencySymbol}
+                    watchKey={snapshot.monthStartIso}
+                  />
+                </Suspense>
+
+                <div className="grid grid-cols-2 gap-2.5 border-t border-glass-edge pt-3.5 sm:grid-cols-3 lg:grid-cols-6">
+                  {snapshot.paymentMethodBreakdown.map((pm) => {
+                    const shareStr =
+                      snapshot.monthSpent !== 0 ? formatPercent(pm.shareOfMonth, 0) : "0%";
+                    return (
+                      <div
+                        key={pm.method}
+                        className="glass flex flex-col justify-between rounded-2xl border border-glass-edge px-3 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate font-medium text-foreground">{pm.method}</span>
+                          <span className="tabular-nums text-[10px] text-muted-foreground">
+                            {shareStr}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
+                          {formatCurrency(pm.spent, currencySymbol)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </GlassCard>
     </div>
   );
 }

@@ -12,7 +12,6 @@ import { animateLiquidModeSwap } from "./track-motion";
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
   Calendar,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
@@ -44,7 +43,6 @@ import {
   saveTrackState,
   shiftMonthIso,
   type ClaimStatus,
-  type DailySpendingRow,
   type TrackExpense,
   type TrackInvestment,
   type TrackProfile,
@@ -53,7 +51,6 @@ import {
 } from "@/lib/track-tracker";
 import { TrackOverviewTab, type TrackTabKey } from "./TrackOverviewTab";
 import { TrackExpensesTab, type ClaimFilterOption } from "./TrackExpensesTab";
-import { TrackDailyTab } from "./TrackDailyTab";
 import { TrackInvestmentsTab } from "./TrackInvestmentsTab";
 import { TrackSettingsTab } from "./TrackProfileSettingsTabs";
 import {
@@ -62,7 +59,6 @@ import {
   uploadReceiptFileToTrackDrive,
 } from "@/lib/track-receipts";
 import {
-  DayDetailModal,
   ExpenseModal,
   InvestmentModal,
   TrackConfirmDialog,
@@ -72,7 +68,6 @@ import {
 const TRACK_TABS: { key: TrackTabKey; label: string; icon: typeof LayoutDashboard }[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "expenses", label: "Expenses", icon: Receipt },
-  { key: "daily", label: "Daily", icon: CalendarDays },
   { key: "investments", label: "Investments", icon: PiggyBank },
   { key: "settings", label: "Settings", icon: SlidersHorizontal },
 ];
@@ -99,8 +94,6 @@ export function TrackView() {
 
   const [investmentModalOpen, setInvestmentModalOpen] = useState(false);
   const [editingInvestment, setEditingInvestment] = useState<TrackInvestment | null>(null);
-
-  const [selectedDayRow, setSelectedDayRow] = useState<DailySpendingRow | null>(null);
 
   const [pendingDeleteExpense, setPendingDeleteExpense] = useState<TrackExpense | null>(null);
   const [pendingDeleteInvestment, setPendingDeleteInvestment] =
@@ -152,7 +145,7 @@ export function TrackView() {
 
   const handleSwitchTab = (
     tab: TrackTabKey,
-    options?: { category?: string; claimFilter?: "Yes"; openBudgets?: boolean },
+    options?: { category?: string; claimFilter?: "Yes" },
   ) => {
     triggerSettingsHaptic(true);
     playSettingsLiquidSound(true);
@@ -165,15 +158,6 @@ export function TrackView() {
       setExpenseClaimFilter(options.claimFilter);
     } else if (tab !== "expenses") {
       setExpenseClaimFilter("all");
-    }
-    if (options?.openBudgets && tab === "settings") {
-      updateState((prev) => ({
-        ...prev,
-        settings: {
-          ...prev.settings,
-          categoryBudgetsEnabled: true,
-        },
-      }));
     }
     if (tab !== activeTab) {
       const prevIdx = TRACK_TABS.findIndex((t) => t.key === activeTab);
@@ -524,7 +508,7 @@ export function TrackView() {
       data-testid="track-page-root"
       className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
-      <div className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-5 pb-6">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
         {/* Top Persistent Liquid Glass Header */}
         <GlassCard
           variant="panel"
@@ -750,19 +734,6 @@ export function TrackView() {
             />
           )}
 
-          {activeTab === "daily" && (
-            <TrackDailyTab
-              snapshot={snapshot}
-              currencySymbol={currency}
-              onSelectDay={(row) => {
-                triggerSettingsHaptic(true);
-                playSettingsLiquidSound(true);
-                setSelectedDayRow(row);
-              }}
-              onQuickAddOnDate={(dateIso) => openAddExpense(dateIso)}
-            />
-          )}
-
           {activeTab === "investments" && (
             <TrackInvestmentsTab
               snapshot={snapshot}
@@ -818,19 +789,6 @@ export function TrackView() {
         viewMonth={snapshot.month}
         currencySymbol={currency}
         onSave={handleSaveInvestment}
-      />
-
-      <DayDetailModal
-        row={selectedDayRow}
-        onClose={() => setSelectedDayRow(null)}
-        currencySymbol={currency}
-        onAddExpenseOnDate={(dateIso) => openAddExpense(dateIso)}
-        onEditExpense={(exp) => {
-          setEditingExpense(exp);
-          triggerSettingsHaptic(true);
-          playSettingsLiquidSound(true);
-          setExpenseModalOpen(true);
-        }}
       />
 
       <TrackConfirmDialog
