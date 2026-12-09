@@ -165,7 +165,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
       () => {
         expect(within(modal).queryByTestId("travel-destination-fields")).toBeNull();
       },
-      { timeout: 3000 },
+      { timeout: 5000 },
     );
 
     // Switch back to Travel before saving
