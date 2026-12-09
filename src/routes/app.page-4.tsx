@@ -641,7 +641,7 @@ function VaultPage() {
   return (
     <div
       data-testid="vault-page-root"
-      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
+      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
       {/* ===================================================================== */}
       {/* LOCKED VIEW: SINGLE CENTERED ADAPTIVE CARD                            */}
@@ -816,7 +816,7 @@ function VaultPage() {
               </div>
 
               {/* Center: Divided Vault Summary Triad */}
-              <div className="glass grid w-full max-w-[420px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center">
+              <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[420px]">
                 <div className="px-3">
                   <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Stored
@@ -1188,13 +1188,13 @@ function VaultPage() {
             {activeTab === "add" && (
               <form
                 onSubmit={handleSaveNewDocument}
-                className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12"
+                className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-12"
               >
                 {/* Left Column (5 cols): Document Classification */}
                 <GlassCard
                   variant="panel"
                   padding="none"
-                  className="frost-panel box-lens-open flex h-full flex-col justify-between space-y-5 border border-glass-edge p-5 sm:p-6 lg:col-span-5"
+                  className="frost-panel box-lens-open flex h-full flex-col justify-between space-y-5 border border-glass-edge p-4 sm:p-6 md:col-span-5"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-glass-edge/60 pb-3.5">
@@ -1258,7 +1258,7 @@ function VaultPage() {
                 <GlassCard
                   variant="panel"
                   padding="none"
-                  className="frost-panel box-lens-open flex h-full flex-col justify-between space-y-5 border border-glass-edge p-5 sm:p-6 lg:col-span-7"
+                  className="frost-panel box-lens-open flex h-full flex-col justify-between space-y-5 border border-glass-edge p-4 sm:p-6 md:col-span-7"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-glass-edge/60 pb-3.5">

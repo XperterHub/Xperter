@@ -408,7 +408,7 @@ export function TodoView() {
   return (
     <div
       data-testid="task-page-root"
-      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
+      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
         {/* ================================================================= */}
@@ -434,7 +434,7 @@ export function TodoView() {
             </div>
 
             {/* Center: Divided Task Summary Triad */}
-            <div className="glass grid w-full max-w-[420px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center">
+            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[420px]">
               <div className="px-3">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Pending
@@ -503,7 +503,8 @@ export function TodoView() {
                   side="bottom"
                   align="end"
                   sideOffset={8}
-                  className="settings-popover glass z-[90] w-72 rounded-[1.5rem] p-4 text-foreground shadow-2xl"
+                  collisionPadding={12}
+                  className="settings-popover glass z-[90] w-[min(calc(100vw-2rem),18rem)] rounded-[1.5rem] p-4 text-foreground shadow-2xl sm:w-72"
                 >
                   <div className="flex items-center justify-between border-b border-border/40 pb-2">
                     <h3 className="text-xs font-semibold text-foreground">Task Settings</h3>
@@ -791,13 +792,13 @@ export function TodoView() {
         {/* ================================================================= */}
         {/* 2. 12-COLUMN BENTO WORKSPACE: CAPTURE STUDIO + TASK BOARD         */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-12">
           {/* Left Rail (5 cols): Integrated Capture Studio (Auto Plan + Quick Add) */}
           <GlassCard
             variant="panel"
             padding="none"
             style={{ "--box-delay": "50ms" } as CSSProperties}
-            className="frost-panel box-lens-open space-y-4 border border-glass-edge p-5 lg:col-span-5"
+            className="frost-panel box-lens-open space-y-4 border border-glass-edge p-4 sm:p-5 md:col-span-5"
           >
             {/* Auto Plan Section */}
             <div className="space-y-3">
@@ -930,7 +931,7 @@ export function TodoView() {
             variant="panel"
             padding="none"
             style={{ "--box-delay": "90ms" } as CSSProperties}
-            className="frost-panel box-lens-open flex min-h-[330px] flex-col border border-glass-edge p-5 lg:col-span-7"
+            className="frost-panel box-lens-open flex min-h-[330px] flex-col border border-glass-edge p-4 sm:p-5 md:col-span-7"
           >
             <div className="flex items-center justify-between gap-2 border-b border-glass-edge/60 pb-3.5">
               <div className="flex items-center gap-2">

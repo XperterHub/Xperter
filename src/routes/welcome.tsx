@@ -232,7 +232,7 @@ function Welcome() {
   return (
     <main
       data-testid="account-page-root"
-      className="glass-scroll relative min-h-dvh w-full overflow-y-auto overflow-x-hidden px-4 pb-10 pt-8 sm:px-6 md:px-8 lg:px-10 text-foreground"
+      className="glass-scroll relative min-h-dvh w-full overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10 text-foreground"
     >
       <SilkBackground />
 
@@ -267,7 +267,7 @@ function Welcome() {
             </div>
 
             {/* Center: Divided Cross-Workspace Triad */}
-            <div className="glass grid w-full max-w-[440px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center">
+            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[440px]">
               <div className="px-3">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Salary
@@ -321,9 +321,9 @@ function Welcome() {
         {/* ================================================================= */}
         {/* 2. 12-COLUMN MASTER ACCOUNT BENTO WORKSPACE                       */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          {/* Left Column (5 cols): Master Identity & Contact Card */}
-          <div className="space-y-5 lg:col-span-5">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-12">
+          {/* Left Column (6 cols tablet / 5 cols desktop): Master Identity & Contact Card */}
+          <div className="space-y-5 md:col-span-6 lg:col-span-5">
             <ProfileCard className="box-lens-open border border-glass-edge" />
 
             {/* Connected Workspaces Quick Summary */}
@@ -392,8 +392,8 @@ function Welcome() {
             </GlassCard>
           </div>
 
-          {/* Right Column (7 cols): Personal Details + Shifted Track Settings */}
-          <div className="space-y-5 lg:col-span-7">
+          {/* Right Column (6 cols tablet / 7 cols desktop): Personal Details + Shifted Track Settings */}
+          <div className="space-y-5 md:col-span-6 lg:col-span-7">
             {/* Personal Identity Details (Shared with Document Vault) */}
             <GlassCard
               variant="panel"

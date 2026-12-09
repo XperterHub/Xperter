@@ -157,7 +157,7 @@ export function ChatAttachmentPreview({
       <div
         data-testid="chat-attachment-audio"
         onClick={(e) => e.stopPropagation()}
-        className="mb-2 min-w-[230px] space-y-2 rounded-2xl border border-glass-edge bg-background/20 p-3 text-xs"
+        className="mb-2 w-full min-w-[min(210px,100%)] space-y-2 rounded-2xl border border-glass-edge bg-background/20 p-3 text-xs sm:min-w-[230px]"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">

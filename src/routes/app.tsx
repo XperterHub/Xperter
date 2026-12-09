@@ -92,7 +92,7 @@ export function AppShell() {
   const showProgress = isRouterLoading || isTransitioning;
 
   return (
-    <div className="h-dvh p-2.5 text-foreground sm:p-3 md:p-4">
+    <div className="h-dvh pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-foreground sm:p-3 md:p-4">
       {/* Sleek top loading progress bar on page transitions */}
       {showProgress && (
         <div
@@ -106,13 +106,13 @@ export function AppShell() {
       <SilkBackground />
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Open navigation" title="Open navigation" className="glass liquid-press fixed left-5 top-5 z-30 h-10 w-10 rounded-full sm:left-6 sm:top-6 sm:h-11 sm:w-11">
+          <Button variant="ghost" size="icon" aria-label="Open navigation" title="Open navigation" className="glass liquid-press fixed left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] z-30 h-10 w-10 rounded-full sm:left-6 sm:top-6 sm:h-11 sm:w-11">
             <Menu className="h-4 w-4" />
           </Button>
         </Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="workspace-nav-overlay fixed inset-0 z-40" />
-          <Dialog.Content aria-describedby={undefined} className="workspace-nav-panel glass fixed inset-y-2.5 left-2.5 z-50 flex w-72 max-w-[calc(100vw-1.25rem)] flex-col rounded-[1.5rem] p-4 text-foreground outline-none sm:inset-y-3 sm:left-3 sm:rounded-[1.75rem] md:inset-y-4 md:left-4">
+          <Dialog.Content aria-describedby={undefined} className="workspace-nav-panel glass fixed inset-y-2.5 left-2.5 z-50 flex w-72 max-w-[calc(100vw-1.25rem)] flex-col rounded-[1.5rem] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground outline-none sm:inset-y-3 sm:left-3 sm:rounded-[1.75rem] md:inset-y-4 md:left-4">
             <Dialog.Title className="sr-only">Workspace navigation</Dialog.Title>
             <div className="flex items-center justify-between gap-3 px-1 py-1">
               <BrandMark />

@@ -428,7 +428,7 @@ export function TrackView() {
   return (
     <div
       data-testid="track-page-root"
-      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
+      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
         {/* Unified Command Header & Integrated Tab Dock */}
@@ -454,7 +454,7 @@ export function TrackView() {
             </div>
 
             {/* Center: Structured Cash-Flow Triad (Salary | Invested | Savings left) */}
-            <div className="glass grid w-full max-w-[440px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center sm:text-left lg:mx-2">
+            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center sm:text-left lg:mx-2 lg:max-w-[440px]">
               <div className="px-3 sm:px-4">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Salary
@@ -489,7 +489,7 @@ export function TrackView() {
             </div>
 
             {/* Right: Month Switcher + Primary Log Expense CTA */}
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-start lg:self-center">
               {/* Month Switcher Pill */}
               <div className="glass inline-flex h-10 items-center gap-1 rounded-full border border-glass-edge p-1">
                 <Button
@@ -521,7 +521,7 @@ export function TrackView() {
                       <span data-testid="track-active-month">{snapshot.monthLabel}</span>
                     </button>
                   </PopoverTrigger>
-                  <PopoverContent align="end" sideOffset={8} className="w-72 p-4">
+                  <PopoverContent align="end" sideOffset={8} collisionPadding={12} className="w-[min(calc(100vw-2rem),18rem)] p-3.5 sm:w-72 sm:p-4">
                     <div className="space-y-3">
                       <h3 className="text-xs font-semibold text-foreground">Jump to Month or Date</h3>
                       <div>

@@ -196,13 +196,13 @@ export function TrackOverviewTab({
   return (
     <div className="space-y-4">
       {/* Tier 1: Unified Executive Pulse + Company Claims Rail */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
         {/* Left: Unified Spent & Remaining Financial Pulse Surface */}
         <GlassCard
           variant="panel"
           padding="none"
           style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-5 sm:p-6 lg:col-span-8"
+          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-4 sm:p-6 md:col-span-7 lg:col-span-8"
         >
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-glass-edge">
             {/* Metric 1: Spent this month */}
@@ -342,7 +342,7 @@ export function TrackOverviewTab({
           variant="panel"
           padding="none"
           style={{ "--box-delay": "70ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-5 lg:col-span-4"
+          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-4 sm:p-5 md:col-span-5 lg:col-span-4"
         >
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -419,7 +419,7 @@ export function TrackOverviewTab({
         padding="none"
         data-testid="track-graph-viewer"
         style={{ "--box-delay": "130ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge p-5 sm:p-6"
+        className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-6"
       >
         <div className="flex flex-col justify-between gap-3 border-b border-glass-edge pb-4 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -513,7 +513,7 @@ export function TrackOverviewTab({
             {graphView === "daily" && (
               <Suspense
                 fallback={
-                  <div className="h-[320px] w-full animate-pulse rounded-2xl bg-foreground/5" />
+                  <div className="h-[240px] w-full animate-pulse rounded-2xl bg-foreground/5 sm:h-[280px] lg:h-[320px]" />
                 }
               >
                 <DailySpendChart
@@ -527,14 +527,14 @@ export function TrackOverviewTab({
             {graphView === "category" && (
               <div className="space-y-4">
                 {activeCategoryChartData.length === 0 ? (
-                  <div className="flex h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge text-center text-xs text-muted-foreground">
+                  <div className="flex h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge text-center text-xs text-muted-foreground sm:h-[280px] lg:h-[320px]">
                     <p>No active category spending in {snapshot.monthLabel}.</p>
                   </div>
                 ) : (
                   <>
                     <Suspense
                       fallback={
-                        <div className="h-[320px] w-full animate-pulse rounded-2xl bg-foreground/5" />
+                        <div className="h-[240px] w-full animate-pulse rounded-2xl bg-foreground/5 sm:h-[280px] lg:h-[320px]" />
                       }
                     >
                       <CategorySpendChart

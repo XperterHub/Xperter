@@ -438,7 +438,7 @@ function CloudupPage() {
   return (
     <div
       data-testid="cloudup-page-root"
-      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
+      className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDraggingFile(true);
@@ -502,7 +502,7 @@ function CloudupPage() {
             </div>
 
             {/* Center: Divided Storage & Queue Triad */}
-            <div className="glass grid w-full max-w-[420px] grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center">
+            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[420px]">
               <div className="px-3">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Tracked
@@ -593,13 +593,13 @@ function CloudupPage() {
         {/* ========================================================================= */}
         {/* 2. 12-COLUMN BENTO WORKSPACE: QUOTA + DROPZONE STUDIO                     */}
         {/* ========================================================================= */}
-        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-12">
           {/* Left Rail (5 cols): Authentic Google Drive Storage Quota */}
           <GlassCard
             variant="panel"
             padding="none"
             style={{ "--box-delay": "50ms" } as CSSProperties}
-            className="frost-panel box-lens-open flex h-full flex-col justify-between border border-glass-edge p-5 lg:col-span-5"
+            className="frost-panel box-lens-open flex h-full flex-col justify-between border border-glass-edge p-4 sm:p-5 md:col-span-5"
           >
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-glass-edge/60 pb-3.5">
@@ -776,7 +776,7 @@ function CloudupPage() {
             variant="panel"
             padding="none"
             style={{ "--box-delay": "90ms" } as CSSProperties}
-            className="frost-panel box-lens-open flex h-full flex-col justify-between gap-4 border border-glass-edge p-5 lg:col-span-7"
+            className="frost-panel box-lens-open flex h-full flex-col justify-between gap-4 border border-glass-edge p-4 sm:p-5 md:col-span-7"
           >
             <input
               ref={inlineFileInputRef}

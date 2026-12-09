@@ -62,10 +62,10 @@ function Landing() {
       <SilkBackground />
 
       {/* Top Navigation Bar — Combined Nav Pill */}
-      <header className="fixed inset-x-0 top-0 z-50 mx-auto flex max-w-7xl items-center justify-center px-4 py-3.5 sm:px-6 sm:py-4 lg:px-10 lg:py-5">
+      <header className="fixed inset-x-0 top-0 z-50 mx-auto flex max-w-7xl items-center justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-6 sm:py-4 lg:px-10 lg:py-5">
         <nav
           ref={navPillRef}
-          className="glass flex items-center gap-2 rounded-full p-1.5 pl-2 text-sm"
+          className="glass flex max-w-[calc(100vw-1.5rem)] items-center gap-1.5 rounded-full p-1.5 pl-2 text-xs sm:gap-2 sm:text-sm"
         >
           <BrandMark />
           <span aria-hidden="true" className="h-4 w-px bg-glass-edge" />
@@ -85,9 +85,9 @@ function Landing() {
       </header>
 
       {/* Focused Single-Screen Hero Section */}
-      <section className="relative mx-auto flex min-h-dvh max-w-7xl flex-col items-center justify-center px-5 pt-24 pb-16 sm:px-8 lg:px-10">
-        <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center rounded-[2.25rem] border border-solid border-glass-edge px-6 py-10 text-center sm:px-12 sm:py-14">
-          <h1 className="animate-rise text-2xl font-light tracking-[-0.03em] leading-[1.18] sm:text-4xl md:text-5xl lg:text-[3.25rem]">
+      <section className="relative mx-auto flex min-h-dvh max-w-7xl flex-col items-center justify-center px-4 pt-24 pb-[max(3.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-16 lg:px-10">
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center rounded-[1.75rem] border border-solid border-glass-edge px-5 py-8 text-center sm:rounded-[2.25rem] sm:px-12 sm:py-14">
+          <h1 className="animate-rise text-2xl font-light tracking-[-0.03em] leading-[1.2] sm:text-4xl md:text-[2.75rem] lg:text-[3.25rem]">
             <span className="block lg:whitespace-nowrap">
               Instant threads, live polls, voice rooms &amp; vault
             </span>

@@ -442,7 +442,7 @@ function VoiceNotePlayer({ src, duration = 5 }: { src: string; duration?: number
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="flex min-w-[210px] items-center gap-2.5 py-0.5 sm:min-w-[250px]"
+      className="flex w-full min-w-[min(195px,100%)] items-center gap-2.5 py-0.5 sm:min-w-[250px]"
     >
       {resolved.src && (
         <audio
@@ -3307,13 +3307,13 @@ function Messages() {
         {/* Left Sidebar: Clean WhatsApp-Style Chat List */}
         <section
           aria-label="Conversations sidebar"
-          className={`relative flex h-full min-h-0 w-full shrink-0 flex-col border-glass-edge md:w-[320px] md:border-r lg:w-[356px] ${
+          className={`relative flex h-full min-h-0 w-full shrink-0 flex-col border-glass-edge md:w-[268px] md:border-r lg:w-[320px] xl:w-[356px] ${
             active ? "hidden md:flex" : "flex"
           }`}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-glass-edge pl-13 pr-3 sm:pl-14 md:pl-4 md:pr-3.5">
+          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-glass-edge pl-12 pr-2.5 sm:pl-14 sm:pr-3 md:pl-4 md:pr-3.5">
             <div className="flex min-w-0 items-center gap-2">
-              <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight sm:text-xl md:text-2xl">
                 Messages
               </h1>
               <button
@@ -4130,7 +4130,7 @@ function Messages() {
           )}
 
           {/* Minimalist Chat Header */}
-          <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-glass-edge pl-13 pr-2.5 sm:gap-3 sm:pl-14 sm:pr-4 md:pl-5 md:pr-4">
+          <header className="flex h-16 shrink-0 items-center justify-between gap-1.5 border-b border-glass-edge pl-12 pr-2 sm:gap-3 sm:pl-14 sm:pr-4 md:pl-5 md:pr-4">
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <button
                 type="button"
@@ -4145,7 +4145,7 @@ function Messages() {
                 online={resolveContactOnline(active)}
                 isGroup={active.isGroup}
               />
-              <div className="min-w-[84px] flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium leading-tight">{active.name}</p>
                 {(() => {
                   const peerLumen =
@@ -4186,13 +4186,13 @@ function Messages() {
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 aria-label="Voice call"
                 title="Voice call"
                 onClick={() => handleStartCall("audio")}
-                className="glass-input liquid-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-glass-strong sm:h-10 sm:w-10"
+                className="glass-input liquid-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-glass-strong sm:h-9 sm:w-9 md:h-10 md:w-10"
               >
                 <Phone className="h-4 w-4" />
               </button>
@@ -4201,7 +4201,7 @@ function Messages() {
                 aria-label="Video call"
                 title="Video call"
                 onClick={() => handleStartCall("video")}
-                className="glass-input liquid-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-glass-strong sm:h-10 sm:w-10"
+                className="glass-input liquid-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-glass-strong sm:h-9 sm:w-9 md:h-10 md:w-10"
               >
                 <Video className="h-4 w-4" />
               </button>
@@ -4213,7 +4213,7 @@ function Messages() {
                   setThreadSearchOpen((o) => !o);
                   setThreadQuery("");
                 }}
-                className={`glass-input liquid-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-glass-strong sm:h-10 sm:w-10 ${
+                className={`glass-input liquid-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-glass-strong sm:h-9 sm:w-9 md:h-10 md:w-10 ${
                   threadSearchOpen ? "btn-ink" : ""
                 }`}
               >
@@ -4226,7 +4226,7 @@ function Messages() {
                     type="button"
                     aria-label="More conversation options"
                     title="More options"
-                    className={`group glass settings-trigger-btn relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/90 hover:text-foreground sm:h-10 sm:w-10 ${
+                    className={`group glass settings-trigger-btn relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground/90 hover:text-foreground sm:h-9 sm:w-9 md:h-10 md:w-10 ${
                       mobileHeaderMenuOpen ? "bg-glass-strong" : ""
                     }`}
                   >
@@ -4490,7 +4490,7 @@ function Messages() {
                         {m.me && (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="mb-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100"
+                            className="mb-1 flex shrink-0 items-center gap-0.5 opacity-75 transition-opacity duration-150 focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                           >
                             <button
                               type="button"
@@ -4526,7 +4526,7 @@ function Messages() {
                           </div>
                         )}
                         <div
-                          className={`relative flex max-w-[85%] flex-col sm:max-w-[72%] ${
+                          className={`relative flex max-w-[78%] flex-col sm:max-w-[72%] ${
                             m.me ? "items-end" : "items-start"
                           }`}
                         >
@@ -4768,7 +4768,7 @@ function Messages() {
                             {m.poll && (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="my-1 min-w-[220px] space-y-2 sm:min-w-[260px]"
+                                className="my-1 w-full min-w-[min(200px,100%)] space-y-2 sm:min-w-[260px]"
                               >
                                 <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider opacity-75">
                                   <LumenIcon name="poll" className="h-3.5 w-3.5" />
@@ -4872,7 +4872,7 @@ function Messages() {
                         {!m.me && (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="mb-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100"
+                            className="mb-1 flex shrink-0 items-center gap-0.5 opacity-75 transition-opacity duration-150 focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                           >
                             <button
                               type="button"
@@ -5026,7 +5026,7 @@ function Messages() {
           <form
             onSubmit={send}
             onClick={(e) => e.stopPropagation()}
-            className="relative flex items-center gap-1.5 border-t border-glass-edge p-2.5 sm:gap-2 sm:p-3.5"
+            className="relative flex items-center gap-1.5 border-t border-glass-edge px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-2 sm:p-3.5"
           >
             <input
               ref={fileInputRef}
@@ -5038,7 +5038,7 @@ function Messages() {
             />
 
             {composerMenuOpen && !friendshipLockState.locked && (
-              <div className="glass absolute bottom-16 left-3 z-30 flex w-56 flex-col gap-0.5 rounded-2xl p-1.5 text-xs shadow-xl">
+              <div className="glass absolute bottom-16 left-2.5 z-30 flex w-56 max-w-[calc(100vw-2rem)] flex-col gap-0.5 rounded-2xl p-1.5 text-xs shadow-xl sm:left-3">
                 <button
                   type="button"
                   onClick={() => openPickedMediaKind("image/*,video/*")}
@@ -5090,7 +5090,7 @@ function Messages() {
             )}
 
             {emojiPickerOpen && !recording && (
-              <div className="glass absolute bottom-16 left-14 z-30 grid w-64 grid-cols-5 gap-1 rounded-2xl p-2 shadow-xl">
+              <div className="glass absolute bottom-16 left-2.5 z-30 grid w-64 max-w-[calc(100vw-2rem)] grid-cols-5 gap-1 rounded-2xl p-2 shadow-xl sm:left-14">
                 {COMPOSER_EMOJIS.map((emoji) => (
                   <button
                     key={emoji}
@@ -5118,7 +5118,10 @@ function Messages() {
                 </div>
                 <button
                   type="button"
-                  onClick={cancelRecord}
+                  onClick={() => {
+                    setText("");
+                    cancelRecord();
+                  }}
                   aria-label="Discard recording"
                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/15"
                 >
@@ -5136,11 +5139,11 @@ function Messages() {
                   }}
                   aria-label="Attach media or poll"
                   title="Attach media or poll"
-                  className={`glass-input liquid-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
+                  className={`glass-input liquid-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
                     composerMenuOpen ? "btn-ink" : ""
                   }`}
                 >
-                  <Paperclip className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                  <Paperclip className="h-4 w-4 sm:h-5 sm:w-5" />
                 </button>
 
                 <button
@@ -5151,14 +5154,14 @@ function Messages() {
                   }}
                   aria-label="Emoji picker"
                   title="Insert emoji"
-                  className={`glass-input liquid-press hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:flex sm:h-11 sm:w-11 md:h-12 md:w-12 ${
+                  className={`glass-input liquid-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
                     emojiPickerOpen ? "btn-ink" : ""
                   }`}
                 >
-                  <Smile className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                  <Smile className="h-4 w-4 sm:h-5 sm:w-5" />
                 </button>
 
-                <div className="glass-input flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 sm:h-11 sm:px-5 md:h-12">
+                <div className="glass-input flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full px-3 sm:h-11 sm:px-5 md:h-12">
                   <input
                     ref={composerInputRef}
                     value={text}
@@ -5182,7 +5185,7 @@ function Messages() {
               onClick={toggleRecord}
               aria-label={recording ? "Stop recording" : "Record voice message"}
               title={recording ? "Stop & send voice note" : "Record voice note"}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12 ${
                 recording
                   ? "animate-pulse bg-destructive text-destructive-foreground"
                   : "glass-input"
@@ -5194,7 +5197,7 @@ function Messages() {
               <button
                 type="submit"
                 aria-label="Send"
-                className="btn-ink liquid-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12"
+                className="btn-ink liquid-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 md:h-12 md:w-12"
               >
                 <Send className="h-4 w-4" />
               </button>

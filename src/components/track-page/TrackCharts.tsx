@@ -37,7 +37,18 @@ export interface PaymentMethodChartDatum {
   transactionCount: number;
 }
 
-const CHART_HEIGHT = 320;
+function getResponsiveChartHeight(width: number): number {
+  if (width > 0 && width < 520) return 240;
+  if (width > 0 && width < 760) return 280;
+  return 320;
+}
+
+function getSafeInitialChartWidth(): number {
+  if (typeof window !== "undefined" && window.innerWidth > 0) {
+    return Math.max(260, Math.min(760, window.innerWidth - 64));
+  }
+  return 340;
+}
 
 function useChartContainerWidth(watchKey: string | number) {
   const [mounted, setMounted] = useState(false);
@@ -54,15 +65,23 @@ function useChartContainerWidth(watchKey: string | number) {
       }
     };
     syncWidth();
+    window.addEventListener("resize", syncWidth);
+    window.addEventListener("orientationchange", syncWidth);
+    let ro: ResizeObserver | undefined;
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(syncWidth);
+      ro = new ResizeObserver(syncWidth);
       ro.observe(el);
-      return () => ro.disconnect();
     }
-    return undefined;
+    return () => {
+      window.removeEventListener("resize", syncWidth);
+      window.removeEventListener("orientationchange", syncWidth);
+      ro?.disconnect();
+    };
   }, [watchKey]);
 
-  return { containerRef, mounted, width };
+  const resolvedWidth = width > 0 ? width : getSafeInitialChartWidth();
+  const chartHeight = getResponsiveChartHeight(resolvedWidth);
+  return { containerRef, mounted, width, resolvedWidth, chartHeight };
 }
 
 export function DailySpendChart({
@@ -74,15 +93,15 @@ export function DailySpendChart({
   currencySymbol: string;
   watchKey?: string;
 }) {
-  const { containerRef, mounted, width } = useChartContainerWidth(watchKey);
-  const chartWidth = width > 0 ? width : 760;
+  const { containerRef, mounted, width, resolvedWidth, chartHeight } = useChartContainerWidth(watchKey);
+  const compact = resolvedWidth < 480;
 
   const chartElement = (
     <ComposedChart
-      width={chartWidth}
-      height={CHART_HEIGHT}
+      width={resolvedWidth}
+      height={chartHeight}
       data={data}
-      margin={{ top: 14, right: 16, left: 4, bottom: 4 }}
+      margin={{ top: 14, right: compact ? 8 : 16, left: compact ? -6 : 4, bottom: 4 }}
     >
       <defs>
         <linearGradient id="trackBalanceFill" x1="0" y1="0" x2="0" y2="1">
@@ -102,15 +121,15 @@ export function DailySpendChart({
       />
       <XAxis
         dataKey="day"
-        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.72 }}
+        tick={{ fontSize: compact ? 10 : 11, fill: "currentColor", opacity: 0.72 }}
         axisLine={false}
         tickLine={false}
       />
       <YAxis
-        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.72 }}
+        tick={{ fontSize: compact ? 10 : 11, fill: "currentColor", opacity: 0.72 }}
         axisLine={false}
         tickLine={false}
-        width={60}
+        width={compact ? 44 : 60}
         tickFormatter={(v) => `${currencySymbol}${v}`}
       />
       <Tooltip
@@ -163,15 +182,15 @@ export function DailySpendChart({
   );
 
   return (
-    <div ref={containerRef} className="h-[320px] w-full">
+    <div ref={containerRef} className="h-[240px] w-full sm:h-[280px] lg:h-[320px]">
       {mounted &&
         (width > 0 ? (
           chartElement
         ) : (
           <ResponsiveContainer
             width="100%"
-            height={CHART_HEIGHT}
-            initialDimension={{ width: 760, height: CHART_HEIGHT }}
+            height={chartHeight}
+            initialDimension={{ width: resolvedWidth, height: chartHeight }}
           >
             {chartElement}
           </ResponsiveContainer>
@@ -189,15 +208,15 @@ export function CategorySpendChart({
   currencySymbol: string;
   watchKey: string;
 }) {
-  const { containerRef, mounted, width } = useChartContainerWidth(watchKey);
-  const chartWidth = width > 0 ? width : 760;
+  const { containerRef, mounted, width, resolvedWidth, chartHeight } = useChartContainerWidth(watchKey);
+  const compact = resolvedWidth < 480;
 
   const chartElement = (
     <BarChart
-      width={chartWidth}
-      height={CHART_HEIGHT}
+      width={resolvedWidth}
+      height={chartHeight}
       data={data}
-      margin={{ top: 14, right: 16, left: 4, bottom: 8 }}
+      margin={{ top: 14, right: compact ? 8 : 16, left: compact ? -6 : 4, bottom: 8 }}
     >
       <defs>
         <linearGradient id="trackCategoryBarGrad" x1="0" y1="0" x2="0" y2="1">
@@ -213,16 +232,16 @@ export function CategorySpendChart({
       />
       <XAxis
         dataKey="name"
-        interval={0}
-        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.78 }}
+        interval={compact && data.length > 5 ? "preserveStartEnd" : 0}
+        tick={{ fontSize: compact ? 10 : 11, fill: "currentColor", opacity: 0.78 }}
         axisLine={false}
         tickLine={false}
       />
       <YAxis
-        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.72 }}
+        tick={{ fontSize: compact ? 10 : 11, fill: "currentColor", opacity: 0.72 }}
         axisLine={false}
         tickLine={false}
-        width={60}
+        width={compact ? 44 : 60}
         tickFormatter={(v) => `${currencySymbol}${v}`}
       />
       <Tooltip
@@ -260,15 +279,15 @@ export function CategorySpendChart({
   );
 
   return (
-    <div ref={containerRef} className="h-[320px] w-full">
+    <div ref={containerRef} className="h-[240px] w-full sm:h-[280px] lg:h-[320px]">
       {mounted &&
         (width > 0 ? (
           chartElement
         ) : (
           <ResponsiveContainer
             width="100%"
-            height={CHART_HEIGHT}
-            initialDimension={{ width: 760, height: CHART_HEIGHT }}
+            height={chartHeight}
+            initialDimension={{ width: resolvedWidth, height: chartHeight }}
           >
             {chartElement}
           </ResponsiveContainer>
@@ -295,15 +314,15 @@ export function PaymentMethodsChart({
   currencySymbol: string;
   watchKey?: string;
 }) {
-  const { containerRef, mounted, width } = useChartContainerWidth(watchKey);
-  const chartWidth = width > 0 ? width : 760;
+  const { containerRef, mounted, width, resolvedWidth, chartHeight } = useChartContainerWidth(watchKey);
+  const compact = resolvedWidth < 480;
 
   const chartElement = (
     <BarChart
-      width={chartWidth}
-      height={CHART_HEIGHT}
+      width={resolvedWidth}
+      height={chartHeight}
       data={data}
-      margin={{ top: 14, right: 16, left: 4, bottom: 8 }}
+      margin={{ top: 14, right: compact ? 8 : 16, left: compact ? -6 : 4, bottom: 8 }}
     >
       <CartesianGrid
         strokeDasharray="3 3"
@@ -313,16 +332,16 @@ export function PaymentMethodsChart({
       />
       <XAxis
         dataKey="method"
-        interval={0}
-        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.78 }}
+        interval={compact && data.length > 4 ? "preserveStartEnd" : 0}
+        tick={{ fontSize: compact ? 10 : 11, fill: "currentColor", opacity: 0.78 }}
         axisLine={false}
         tickLine={false}
       />
       <YAxis
-        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.72 }}
+        tick={{ fontSize: compact ? 10 : 11, fill: "currentColor", opacity: 0.72 }}
         axisLine={false}
         tickLine={false}
-        width={60}
+        width={compact ? 44 : 60}
         tickFormatter={(v) => `${currencySymbol}${v}`}
       />
       <Tooltip
@@ -358,15 +377,15 @@ export function PaymentMethodsChart({
   );
 
   return (
-    <div ref={containerRef} className="h-[320px] w-full">
+    <div ref={containerRef} className="h-[240px] w-full sm:h-[280px] lg:h-[320px]">
       {mounted &&
         (width > 0 ? (
           chartElement
         ) : (
           <ResponsiveContainer
             width="100%"
-            height={CHART_HEIGHT}
-            initialDimension={{ width: 760, height: CHART_HEIGHT }}
+            height={chartHeight}
+            initialDimension={{ width: resolvedWidth, height: chartHeight }}
           >
             {chartElement}
           </ResponsiveContainer>
