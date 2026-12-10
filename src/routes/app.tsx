@@ -7,13 +7,7 @@ import { SilkBackground } from "@/components/SilkBackground";
 import { BrandMark } from "@/components/BrandMark";
 import { SettingsControl } from "@/components/SettingsControl";
 import { WorkspaceInboxControl } from "@/components/WorkspaceInboxControl";
-import { WorkspaceLoadingScreen } from "@/components/WorkspaceLoadingScreen";
 import { APP_PAGES, type GlyphKind } from "@/lib/config";
-import {
-  LAG_SHIELD_EVENT,
-  observeMainThreadLag,
-  type LagShieldEventDetail,
-} from "@/lib/lag-monitor";
 
 export const Route = createFileRoute("/app")({
   component: AppShell,
@@ -67,8 +61,6 @@ function WorkspaceNavIcon({ kind }: { kind: GlyphKind }) {
   }
 }
 
-const MIN_LAG_SHIELD_MS = 360;
-
 export function AppShell() {
   const [open, setOpen] = useState(false);
   const navFooterRef = useRef<HTMLDivElement>(null);
@@ -78,12 +70,6 @@ export function AppShell() {
   });
   const isRouterLoading = routerLoadingState === true;
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [lagState, setLagState] = useState<{ active: boolean; label?: string }>({ active: false });
-  const [manualShield, setManualShield] = useState<{ active: boolean; label?: string }>({
-    active: false,
-  });
-  const [shieldVisible, setShieldVisible] = useState(false);
-  const shieldShownAtRef = useRef<number>(0);
   const prevPathRef = useRef(path);
   const activeIndex = Math.max(0, APP_PAGES.findIndex((p) => path.startsWith(p.to)));
 
@@ -99,69 +85,19 @@ export function AppShell() {
     return undefined;
   }, [path]);
 
-  useEffect(() => {
-    const stopLagObserver = observeMainThreadLag({
-      onLagDetected: (reasonLabel) => {
-        setLagState({ active: true, label: reasonLabel ?? "Optimizing view…" });
-      },
-      onSettled: () => {
-        setLagState({ active: false });
-      },
-    });
-
-    const onShieldEvent = (event: Event) => {
-      const detail = (event as CustomEvent<LagShieldEventDetail>).detail;
-      if (!detail) return;
-      setManualShield({
-        active: Boolean(detail.active),
-        ...(detail.label ? { label: detail.label } : {}),
-      });
-    };
-    window.addEventListener(LAG_SHIELD_EVENT, onShieldEvent);
-
-    return () => {
-      stopLagObserver();
-      window.removeEventListener(LAG_SHIELD_EVENT, onShieldEvent);
-    };
-  }, []);
-
-  const rawShieldActive =
-    isRouterLoading || isTransitioning || lagState.active || manualShield.active;
-
-  useEffect(() => {
-    if (rawShieldActive) {
-      if (shieldShownAtRef.current === 0) {
-        shieldShownAtRef.current = Date.now();
-      }
-      setShieldVisible(true);
-      return;
-    }
-
-    if (!shieldVisible) return;
-
-    const elapsed = Date.now() - shieldShownAtRef.current;
-    const remaining = Math.max(0, MIN_LAG_SHIELD_MS - elapsed);
-    if (remaining === 0) {
-      shieldShownAtRef.current = 0;
-      setShieldVisible(false);
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      shieldShownAtRef.current = 0;
-      setShieldVisible(false);
-    }, remaining);
-    return () => window.clearTimeout(timer);
-  }, [rawShieldActive, shieldVisible]);
-
-  const shieldLabel =
-    (manualShield.active ? manualShield.label : undefined) ??
-    (lagState.active ? lagState.label : undefined) ??
-    "Loading workspace…";
+  const showProgress = isRouterLoading || isTransitioning;
 
   return (
     <div className="h-dvh pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-foreground sm:p-3 md:p-4">
-      <WorkspaceLoadingScreen visible={shieldVisible} label={shieldLabel} />
+      {showProgress && (
+        <div
+          role="progressbar"
+          aria-label="Loading workspace section"
+          className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-glass-strong overflow-hidden pointer-events-none"
+        >
+          <div className="h-full w-full bg-gradient-to-r from-emerald-400 via-primary to-cyan-400 animate-pulse origin-left" />
+        </div>
+      )}
       <SilkBackground />
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger asChild>
@@ -215,7 +151,7 @@ export function AppShell() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-      <main className="h-full min-w-0" aria-hidden={shieldVisible}>
+      <main className="h-full min-w-0">
         <div key={path} className="animate-liquid h-full">
           <Outlet />
         </div>
