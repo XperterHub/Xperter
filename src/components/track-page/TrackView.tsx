@@ -20,7 +20,6 @@ import {
   Receipt,
 } from "lucide-react";
 import { toast } from "sonner";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -430,14 +429,11 @@ export function TrackView() {
       data-testid="track-page-root"
       className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
-      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col pb-6">
-        {/* UNIFIED LIQUID GLASS TRACK WORKSPACE SHELL */}
-        <GlassCard
-          variant="panel"
-          padding="none"
-          style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
-        >
+      <div
+        data-testid="track-workspace-surface"
+        style={{ "--box-delay": "0ms" } as CSSProperties}
+        className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+      >
           {/* Unified Command Header & Tab Bar */}
           <div className="p-4 sm:p-6">
             {/* Upper Row: Title + Cash Flow Triad + Month Switcher & CTA */}
@@ -685,7 +681,6 @@ export function TrackView() {
           )}
           </div>
         </div>
-        </GlassCard>
       </div>
 
       {/* Liquid Glass Modals & Confirmations */}

@@ -141,8 +141,11 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
     const foodPill = within(graphViewer).getByRole("button", { name: /Food & Dining/i });
     expect(within(graphViewer).getByRole("button", { name: /Other/i })).toBeInTheDocument();
 
-    // Uses Xperter frost-panel & Liquid Glass lens animation classes
-    expect(container.querySelector(".frost-panel.box-lens-open")).not.toBeNull();
+    // Uses plain borderless workspace layout without an outer card box
+    const trackSurface = screen.getByTestId("track-workspace-surface");
+    expect(trackSurface.className).toContain("plain-stage");
+    expect(trackSurface.className).not.toContain("frost-panel");
+    expect(container.querySelector(".frost-panel.box-lens-open")).toBeNull();
 
     // Never interconnects to other workspace pages
     const links = container.querySelectorAll("a[href]");

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
 import { CalendarDays, Plus } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import {
   formatCurrency,
@@ -51,13 +50,11 @@ export function TrackDailyTab({
     snapshot.dailyRows[snapshot.dailyRows.length - 1]?.balanceLeft ?? snapshot.savingsLeft;
 
   return (
-    <div className="space-y-4">
+    <div className="divide-y divide-glass-edge/60">
       {/* Header Summary & Filter */}
-      <GlassCard
-        variant="panel"
-        padding="sm"
+      <div
         style={{ "--box-delay": "0ms" } as CSSProperties}
-        className="frost-panel box-lens-open flex flex-col justify-between gap-3 border border-glass-edge sm:flex-row sm:items-center"
+        className="plain-stage flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
       >
         <h2 className="flex items-center gap-2 text-base font-medium text-foreground">
           <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -84,14 +81,12 @@ export function TrackDailyTab({
             Active Only
           </button>
         </div>
-      </GlassCard>
+      </div>
 
       {/* Daily Spend & Balance Trajectory Chart */}
-      <GlassCard
-        variant="panel"
-        padding="md"
+      <div
         style={{ "--box-delay": "50ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge"
+        className="plain-stage py-5"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-foreground">Daily Spend &amp; Remaining Balance</span>
@@ -128,14 +123,12 @@ export function TrackDailyTab({
         >
           <DailySpendChart data={chartData} currencySymbol={currencySymbol} />
         </Suspense>
-      </GlassCard>
+      </div>
 
       {/* Daily Ledger Table */}
-      <GlassCard
-        variant="panel"
-        padding="sm"
+      <div
         style={{ "--box-delay": "100ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge"
+        className="plain-stage py-4"
       >
         <div className="glass-scroll overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
@@ -263,7 +256,7 @@ export function TrackDailyTab({
             </tfoot>
           </table>
         </div>
-      </GlassCard>
+      </div>
     </div>
   );
 }

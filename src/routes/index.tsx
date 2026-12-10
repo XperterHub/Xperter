@@ -86,7 +86,7 @@ function Landing() {
 
       {/* Focused Single-Screen Hero Section */}
       <section className="relative mx-auto flex min-h-dvh max-w-7xl flex-col items-center justify-center px-4 pt-24 pb-[max(3.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-16 lg:px-10">
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center rounded-[1.75rem] border border-solid border-glass-edge px-5 py-8 text-center sm:rounded-[2.25rem] sm:px-12 sm:py-14">
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-4 py-8 text-center sm:px-12 sm:py-14">
           <h1 className="animate-rise text-2xl font-light tracking-[-0.03em] leading-[1.2] sm:text-4xl md:text-[2.75rem] lg:text-[3.25rem]">
             <span className="block lg:whitespace-nowrap">
               Cloud Drive, Task Matrix, Vault &amp; Track

@@ -512,7 +512,7 @@ export function TrackExpensesTab({
               </table>
             </div>
         ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-glass-edge/60">
               {filteredExpenses.map((exp) => {
                 const hasRoute =
                   (exp.from && exp.from !== "-") || (exp.to && exp.to !== "-");
@@ -520,7 +520,7 @@ export function TrackExpensesTab({
                 return (
                   <div
                     key={exp.id}
-                    className="glass rounded-2xl border border-glass-edge p-3.5"
+                    className="py-3.5 first:pt-1"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

@@ -52,7 +52,9 @@ describe("Vault Page (/app/page-4)", () => {
 
     expect(screen.getByTestId("vault-page-root")).toBeInTheDocument();
     expect(screen.getByTestId("vault-lock-status-badge")).toHaveTextContent("Protected");
-    expect(screen.getByTestId("vault-lock-status-badge").closest(".box-lens-open")).not.toBeNull();
+    const lockedSurface = screen.getByTestId("vault-lock-status-badge").closest(".plain-stage");
+    expect(lockedSurface).not.toBeNull();
+    expect(lockedSurface?.className ?? "").not.toContain("frost-panel");
     // Only a single unlock/setup button exists
     expect(screen.getAllByTestId("unlock-vault-btn")).toHaveLength(1);
 

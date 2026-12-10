@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { GlassCard } from "@/components/GlassCard";
 import { CustomDocumentViewer } from "@/components/vault/CustomDocumentViewer";
 import {
   animateLiquidModeSwap,
@@ -647,12 +646,10 @@ function VaultPage() {
       {/* LOCKED VIEW: SINGLE CENTERED ADAPTIVE CARD                            */}
       {/* ===================================================================== */}
       {!secondaryVerified ? (
-        <div className="my-auto mx-auto w-full max-w-[25rem] py-4">
-          <GlassCard
-            variant="panel"
-            padding="none"
-            className="frost-panel box-lens-open flex flex-col items-center space-y-6 p-6 text-center sm:p-8"
-          >
+        <div
+          data-testid="vault-locked-surface"
+          className="plain-stage my-auto mx-auto flex w-full max-w-[25rem] flex-col items-center space-y-6 px-2 py-8 text-center sm:px-4"
+        >
             {/* Brand + Status Header */}
             <div className="flex flex-col items-center space-y-3">
               <div className="bg-pearl flex h-14 w-14 items-center justify-center rounded-2xl border border-glass-edge text-amber-500 shadow-sm">
@@ -772,19 +769,15 @@ function VaultPage() {
                 </button>
               </form>
             )}
-          </GlassCard>
         </div>
       ) : (
         /* =================================================================== */
-        /* UNLOCKED VIEW: UNIFIED BENTO VAULT COMMAND HEADER & STAGE           */
+        /* UNLOCKED VIEW: PLAIN FULL-WIDTH DOCUMENT VAULT                      */
         /* =================================================================== */
-        <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col pb-6">
-          {/* UNIFIED LIQUID GLASS DOCUMENT VAULT SHELL */}
-          <GlassCard
-            variant="panel"
-            padding="none"
-            className="frost-panel box-lens-open flex flex-1 flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
-          >
+        <div
+          data-testid="vault-workspace-surface"
+          className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+        >
             {/* 1. Command Header & Filter Dock */}
             <div className="space-y-4 p-4 sm:p-6">
               {/* Upper Row: Vault Brand + Integrated Triad + Utility Controls */}
@@ -1366,7 +1359,6 @@ function VaultPage() {
                 </form>
               )}
             </div>
-          </GlassCard>
         </div>
       )}
 

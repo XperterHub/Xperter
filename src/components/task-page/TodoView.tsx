@@ -17,7 +17,6 @@ import {
   Volume2,
   Play,
 } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -459,13 +458,10 @@ export function TodoView() {
         className="hidden"
         onChange={(e) => void handleAddCustomRingtone(e)}
       />
-      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col pb-6">
-        {/* UNIFIED LIQUID GLASS TASK MATRIX SHELL */}
-        <GlassCard
-          variant="panel"
-          padding="none"
-          className="frost-panel box-lens-open flex flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
-        >
+      <div
+        data-testid="task-workspace-surface"
+        className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+      >
           {/* 1. Command Header Band */}
           <div className="flex flex-col gap-4 p-4 sm:p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -1215,7 +1211,6 @@ export function TodoView() {
               </div>
             </div>
           </div>
-        </GlassCard>
       </div>
 
       {/* Auto-Plan Review Modal */}

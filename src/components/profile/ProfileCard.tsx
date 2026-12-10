@@ -11,7 +11,6 @@ import {
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import { GlassCard } from "@/components/GlassCard";
 import { UniqueUsernameField } from "@/components/auth/UniqueUsernameField";
 import {
   checkUsernameAvailability,
@@ -605,13 +604,5 @@ export function ProfileCard({
 
   if (seamless) return content;
 
-  return (
-    <GlassCard
-      variant="panel"
-      padding="md"
-      className={`frost-panel relative overflow-visible ${className}`}
-    >
-      {content}
-    </GlassCard>
-  );
+  return <div className={`relative overflow-visible ${className}`}>{content}</div>;
 }

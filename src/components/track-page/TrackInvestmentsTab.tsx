@@ -227,12 +227,12 @@ export function TrackInvestmentsTab({
           </>
         ) : (
           <>
-            {/* Mobile Cards */}
-            <div className="space-y-2.5">
+            {/* Mobile Divider Rows */}
+            <div className="divide-y divide-glass-edge/60">
               {snapshot.investmentRows.map(({ investment, paymentsThisMonth, deductedThisMonth }) => (
                 <div
                   key={investment.id}
-                  className="glass rounded-2xl border border-glass-edge p-3.5"
+                  className="py-3.5 first:pt-1"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
