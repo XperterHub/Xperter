@@ -18,7 +18,6 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppMessagesRouteImport } from './routes/app.messages'
 import { Route as AppPage2RouteImport } from './routes/app.page-2'
 import { Route as AppPage3RouteImport } from './routes/app.page-3'
 import { Route as AppPage4RouteImport } from './routes/app.page-4'
@@ -70,11 +69,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMessagesRoute = AppMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppPage2Route = AppPage2RouteImport.update({
   id: '/page-2',
   path: '/page-2',
@@ -110,7 +104,6 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
-  '/app/messages': typeof AppMessagesRoute
   '/app/page-2': typeof AppPage2Route
   '/app/page-3': typeof AppPage3Route
   '/app/page-4': typeof AppPage4Route
@@ -126,7 +119,6 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
-  '/app/messages': typeof AppMessagesRoute
   '/app/page-2': typeof AppPage2Route
   '/app/page-3': typeof AppPage3Route
   '/app/page-4': typeof AppPage4Route
@@ -144,7 +136,6 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
-  '/app/messages': typeof AppMessagesRoute
   '/app/page-2': typeof AppPage2Route
   '/app/page-3': typeof AppPage3Route
   '/app/page-4': typeof AppPage4Route
@@ -163,7 +154,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/terms'
     | '/welcome'
-    | '/app/messages'
     | '/app/page-2'
     | '/app/page-3'
     | '/app/page-4'
@@ -179,7 +169,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/terms'
     | '/welcome'
-    | '/app/messages'
     | '/app/page-2'
     | '/app/page-3'
     | '/app/page-4'
@@ -196,7 +185,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/terms'
     | '/welcome'
-    | '/app/messages'
     | '/app/page-2'
     | '/app/page-3'
     | '/app/page-4'
@@ -281,13 +269,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/messages': {
-      id: '/app/messages'
-      path: '/messages'
-      fullPath: '/app/messages'
-      preLoaderRoute: typeof AppMessagesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/page-2': {
       id: '/app/page-2'
       path: '/page-2'
@@ -327,7 +308,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppMessagesRoute: typeof AppMessagesRoute
   AppPage2Route: typeof AppPage2Route
   AppPage3Route: typeof AppPage3Route
   AppPage4Route: typeof AppPage4Route
@@ -337,7 +317,6 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppMessagesRoute: AppMessagesRoute,
   AppPage2Route: AppPage2Route,
   AppPage3Route: AppPage3Route,
   AppPage4Route: AppPage4Route,

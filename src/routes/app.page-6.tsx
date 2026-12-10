@@ -14,5 +14,5 @@ export const Route = createFileRoute("/app/page-6")({
 });
 
 function Page() {
-  return <ComingSoon kind="segments" name="Halo" index="06" />;
+  return <ComingSoon kind="segments" name="Halo" index="05" />;
 }

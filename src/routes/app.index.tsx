@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/app/")({
-  beforeLoad: () => { throw redirect({ to: "/app/messages" }); },
+  beforeLoad: () => { throw redirect({ to: "/app/page-2" }); },
 });

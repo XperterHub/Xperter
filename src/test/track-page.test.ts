@@ -19,14 +19,13 @@ describe("Track route & financial engine", () => {
     window.localStorage.clear();
   });
 
-  it("renames Facet (/app/page-5) to Track while leaving all other workspace pages undisturbed", () => {
+  it("removes Messages and rearranges Track & workspace pages cleanly in APP_PAGES", () => {
     const page5 = APP_PAGES.find((p) => p.to === "/app/page-5");
     expect(page5).toBeDefined();
     expect(page5?.label).toBe("Track");
     expect(page5?.live).toBe(true);
 
     expect(APP_PAGES.map((p) => p.label)).toEqual([
-      "Messages",
       "Cloudup",
       "Task",
       "Vault",

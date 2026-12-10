@@ -36,10 +36,11 @@ describe("Overlay navigation", () => {
     await waitFor(() => expect(opener).toHaveFocus());
   });
 
-  it("retracts when a destination is selected", () => {
+  it("retracts when a destination is selected and excludes Messages", () => {
     render(<AppShell />);
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
-    fireEvent.click(screen.getByRole("link", { name: /Messages/ }));
+    expect(screen.queryByRole("link", { name: /Messages/ })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: /Cloudup/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

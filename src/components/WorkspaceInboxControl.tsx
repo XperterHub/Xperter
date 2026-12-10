@@ -414,7 +414,7 @@ export function WorkspaceInboxControl({
       handleOpenChange(false);
       onRequestCloseSidebar?.();
       toast.success(`Connected with ${item.senderName || item.peerLumenId || "friend"}!`);
-      nav({ to: "/app/messages" });
+      nav({ to: "/app/page-2" });
     } catch (err) {
       console.error("Could not accept friend request:", err);
       toast.error("Could not accept friend request");
@@ -604,7 +604,7 @@ export function WorkspaceInboxControl({
                   All caught up!
                 </p>
                 <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-                  New announcements, workspace updates, and message notifications will appear here.
+                  New announcements and workspace updates will appear here.
                 </p>
               </div>
             ) : (
@@ -688,12 +688,12 @@ export function WorkspaceInboxControl({
                               markNotifRead(item.id);
                               handleOpenChange(false);
                               onRequestCloseSidebar?.();
-                              nav({ to: "/app/messages" });
+                              nav({ to: "/app/page-2" });
                             }}
                             className="glass-pill liquid-press inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium text-foreground hover:bg-glass-strong"
                           >
                             <MessageSquare className="h-3 w-3" />
-                            <span>Open Conversation</span>
+                            <span>Open Workspace</span>
                           </button>
                         )}
 

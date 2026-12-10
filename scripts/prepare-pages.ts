@@ -27,7 +27,10 @@ async function main() {
     { route: "/welcome", targets: ["welcome.html", "welcome/index.html"] },
     { route: "/forgot-password", targets: ["forgot-password.html", "forgot-password/index.html"] },
     { route: "/app/page-2", targets: ["app/page-2/index.html"] },
-    { route: "/app/messages", targets: ["app/messages/index.html"] },
+    { route: "/app/page-3", targets: ["app/page-3/index.html"] },
+    { route: "/app/page-4", targets: ["app/page-4/index.html"] },
+    { route: "/app/page-5", targets: ["app/page-5/index.html"] },
+    { route: "/app/page-6", targets: ["app/page-6/index.html"] },
     { route: "/privacy", targets: ["privacy.html", "privacy/index.html"] },
     { route: "/terms", targets: ["terms.html", "terms/index.html"] },
   ];

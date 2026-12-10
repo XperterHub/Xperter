@@ -300,7 +300,7 @@ function Welcome() {
             {/* Right: Navigation & Sign Out */}
             <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
               <Link
-                to="/app/messages"
+                to="/app/page-2"
                 className="glass liquid-press settings-trigger-btn inline-flex h-9 items-center gap-1.5 rounded-full border border-glass-edge px-4 text-xs font-medium text-foreground hover:bg-glass-strong"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />

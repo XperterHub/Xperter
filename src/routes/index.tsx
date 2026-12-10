@@ -10,17 +10,17 @@ import { useAuthState } from "@/lib/auth";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Xperter — Conversations, cast in chrome" },
+      { title: "Xperter — Liquid glass workspace" },
       {
         name: "description",
         content:
-          "An immersive chrome-and-glass workspace for instant threads, live polls, voice rooms, and encrypted notes.",
+          "A chrome-and-glass workspace uniting Cloud Drive uploads, Task Matrix planning, encrypted Document Vault, and Track finances.",
       },
-      { property: "og:title", content: "Xperter — Conversations, cast in chrome" },
+      { property: "og:title", content: "Xperter — Liquid glass workspace" },
       {
         property: "og:description",
         content:
-          "An immersive chrome-and-glass workspace for instant threads, live polls, voice rooms, and encrypted notes.",
+          "A chrome-and-glass workspace uniting Cloud Drive uploads, Task Matrix planning, encrypted Document Vault, and Track finances.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -89,16 +89,16 @@ function Landing() {
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center rounded-[1.75rem] border border-solid border-glass-edge px-5 py-8 text-center sm:rounded-[2.25rem] sm:px-12 sm:py-14">
           <h1 className="animate-rise text-2xl font-light tracking-[-0.03em] leading-[1.2] sm:text-4xl md:text-[2.75rem] lg:text-[3.25rem]">
             <span className="block lg:whitespace-nowrap">
-              Instant threads, live polls, voice rooms &amp; vault
+              Cloud Drive, Task Matrix, Vault &amp; Track
             </span>
             <span className="mt-1.5 block text-muted-foreground lg:whitespace-nowrap">
-              unified in one distraction-free team workspace.
+              unified in one distraction-free liquid workspace.
             </span>
           </h1>
 
           <div className="animate-rise mt-8 flex items-center justify-center">
             <Link
-              to={user ? "/app/messages" : "/sign-in"}
+              to={user ? "/app/page-2" : "/sign-in"}
               className="btn-ink liquid-press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium"
             >
               <span>Launch workspace</span>

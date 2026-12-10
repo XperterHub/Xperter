@@ -92,8 +92,8 @@ function PrivacyPolicy() {
                   profile photo URL, and unique authentication identifier.
                 </li>
                 <li>
-                  <strong className="text-foreground font-medium">Workspace Content:</strong> Messages,
-                  workspace notes, preferences, and workspace metadata you create within the app.
+                  <strong className="text-foreground font-medium">Workspace Content:</strong> Uploaded files,
+                  tasks, expense records, encrypted vault items, and preferences you create within the app.
                 </li>
                 <li>
                   <strong className="text-foreground font-medium">Usage Information:</strong> Device
@@ -138,7 +138,7 @@ function PrivacyPolicy() {
               <p>
                 You may request deletion of your account and associated workspace data at any time by
                 contacting our support team. Upon verification, all your personal information and
-                messages will be permanently purged within 30 days.
+                stored workspace data will be permanently purged within 30 days.
               </p>
             </section>
 

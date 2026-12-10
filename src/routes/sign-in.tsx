@@ -45,7 +45,7 @@ function SignIn() {
 
   useEffect(() => {
     if (authReady && user) {
-      nav({ to: "/app/messages" });
+      nav({ to: "/app/page-2" });
     }
   }, [authReady, user, nav]);
 
@@ -62,7 +62,7 @@ function SignIn() {
     try {
       await signInWithEmailPassword(email, password, remember);
       toast.success("Signed in successfully");
-      nav({ to: "/app/messages" });
+      nav({ to: "/app/page-2" });
     } catch (err: any) {
       toast.error(err?.message || "Sign in failed");
     } finally {
@@ -75,7 +75,7 @@ function SignIn() {
     try {
       const authedUser = await signInWithGoogle(remember);
       toast.success(`Welcome back, ${authedUser.name || "User"}!`);
-      nav({ to: "/app/messages" });
+      nav({ to: "/app/page-2" });
     } catch (err: any) {
       console.error("Google sign-in error:", err);
       if (err?.code === "auth/unauthorized-domain") {
