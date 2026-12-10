@@ -122,10 +122,10 @@ export function ProfileCard({ className = "" }: { className?: string }) {
   const { user } = useAuthState();
   const avatarFileInputRef = useRef<HTMLInputElement>(null);
 
-  const effectiveUid = user?.uid || "usr_guest_profile";
-  const currentUsername = user?.lumenId || "nagaraj_98";
-  const currentDisplayName = user?.name || "Nagaraj P S";
-  const currentEmail = user?.email || "user@lumen.app";
+  const effectiveUid = user?.uid || "local_user";
+  const currentUsername = user?.lumenId || "";
+  const currentDisplayName = user?.name || "";
+  const currentEmail = user?.email || "";
 
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
   const [editName, setEditName] = useState(currentDisplayName);
@@ -153,10 +153,6 @@ export function ProfileCard({ className = "" }: { className?: string }) {
   const renameEligibility = useMemo(() => {
     return checkUsernameRenameEligibility(effectiveUid);
   }, [effectiveUid, isEditingProfile]);
-
-  const realStats = useMemo(() => {
-    return computeRealUserStats(effectiveUid);
-  }, [effectiveUid, user?.lumenId]);
 
   useEffect(() => {
     if (user) {
@@ -347,34 +343,19 @@ export function ProfileCard({ className = "" }: { className?: string }) {
         {/* Heading Display Name & Handle */}
         <div className="mt-3 text-center">
           <h1 className="text-lg font-bold text-foreground tracking-tight sm:text-xl">
-            {editName || "User"}
+            {editName || "Account"}
           </h1>
-          <p className="text-xs font-medium text-muted-foreground">
-            @{editUsername || "username"}
-          </p>
+          {(editUsername || currentUsername) && (
+            <p className="text-xs font-medium text-muted-foreground">
+              @{editUsername || currentUsername}
+            </p>
+          )}
           {/* Clean About display in view mode */}
           {!isEditingProfile && editAbout.trim() && (
             <div className="mt-2 text-xs text-foreground/80 max-w-sm px-3.5 py-1 rounded-xl border border-glass-edge/40 bg-glass/20 italic">
               "{editAbout}"
             </div>
           )}
-        </div>
-
-        {/* Real Counters Strip: Friends & Posts (Real calculated numbers, no fake datas) */}
-        <div className="mt-4 flex items-center justify-center gap-8 rounded-2xl border border-glass-edge bg-glass/40 px-8 py-2.5 text-center shadow-xs">
-          <div>
-            <span className="block text-base font-semibold text-foreground">
-              {realStats.friendsCount}
-            </span>
-            <span className="text-[11px] font-medium text-muted-foreground">Friends</span>
-          </div>
-          <div className="h-6 w-px bg-glass-edge" />
-          <div>
-            <span className="block text-base font-semibold text-foreground">
-              {realStats.postsCount}
-            </span>
-            <span className="text-[11px] font-medium text-muted-foreground">Posts</span>
-          </div>
         </div>
       </div>
 
@@ -529,7 +510,9 @@ export function ProfileCard({ className = "" }: { className?: string }) {
           <div className="divide-y divide-glass-edge/50 rounded-2xl border border-glass-edge bg-glass/30 px-4">
             <div className="flex items-center justify-between py-2.5 text-xs">
               <span className="text-muted-foreground">Username ID</span>
-              <span className="font-medium text-foreground">@{editUsername || currentUsername}</span>
+              <span className="font-medium text-foreground">
+                {editUsername || currentUsername ? `@${editUsername || currentUsername}` : "—"}
+              </span>
             </div>
 
             <div className="flex items-center justify-between gap-3 py-2.5 text-xs">
@@ -558,19 +541,21 @@ export function ProfileCard({ className = "" }: { className?: string }) {
               <span className="shrink-0 text-muted-foreground">Personal Mail</span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium text-foreground">
-                  {editPersonalEmail || currentEmail}
+                  {editPersonalEmail || currentEmail || "—"}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(editPersonalEmail || currentEmail);
-                    toast.success("Email copied");
-                  }}
-                  aria-label="Copy personal email"
-                  className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </button>
+                {(editPersonalEmail || currentEmail) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(editPersonalEmail || currentEmail);
+                      toast.success("Email copied");
+                    }}
+                    aria-label="Copy personal email"
+                    className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -598,7 +583,7 @@ export function ProfileCard({ className = "" }: { className?: string }) {
 
             <div className="flex items-center justify-between gap-3 py-2.5 text-xs">
               <span className="shrink-0 text-muted-foreground">Account Login</span>
-              <span className="truncate font-medium text-foreground">{currentEmail}</span>
+              <span className="truncate font-medium text-foreground">{currentEmail || "Not signed in"}</span>
             </div>
           </div>
 

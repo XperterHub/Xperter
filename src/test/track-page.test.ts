@@ -12,7 +12,36 @@ import {
   parseFlexibleDateToIso,
   saveTrackState,
   shiftMonthIso,
+  type TrackStoreState,
 } from "@/lib/track-tracker";
+
+function createSampleMathFixture(): TrackStoreState {
+  const base = createDefaultTrackState("2026-12-03");
+  return {
+    ...base,
+    profile: { ...base.profile, monthlySalary: 10000 },
+    expenses: [
+      { id: "exp-seed-01", date: "2026-11-17", category: "Travel", description: "Train ticket", paymentMethod: "UPI", amount: 839, from: "Station A", to: "Station B", claim: "Yes", claimStatus: "Applied", createdAt: 1794873600000 },
+      { id: "exp-seed-02", date: "2026-11-17", category: "Food & Dining", description: "Lunch", paymentMethod: "UPI", amount: 274.05, from: "", to: "", claim: "Yes", claimStatus: "Applied", createdAt: 1794873660000 },
+      { id: "exp-seed-03", date: "2026-11-17", category: "Travel", description: "Metro ride", paymentMethod: "UPI", amount: 175, from: "Station B", to: "Office", claim: "No", claimStatus: "", createdAt: 1794873720000 },
+      { id: "exp-seed-04", date: "2026-11-19", category: "Travel", description: "Cab", paymentMethod: "UPI", amount: 353, from: "Home", to: "Campus", claim: "No", claimStatus: "", createdAt: 1795046400000 },
+      { id: "exp-seed-05", date: "2026-11-20", category: "Utilities & Bills", description: "Detergent", paymentMethod: "UPI", amount: 78, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795132800000 },
+      { id: "exp-seed-06", date: "2026-11-24", category: "Other", description: "Gift contribution", paymentMethod: "UPI", amount: 300, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795478400000 },
+      { id: "exp-seed-07", date: "2026-11-24", category: "Food & Dining", description: "Dinner", paymentMethod: "UPI", amount: 200, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795478460000 },
+      { id: "exp-seed-08", date: "2026-11-28", category: "Other", description: "Gift box", paymentMethod: "UPI", amount: 70, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795824000000 },
+      { id: "exp-seed-09", date: "2026-11-28", category: "Food & Dining", description: "Breakfast", paymentMethod: "UPI", amount: 171, from: "", to: "", claim: "Yes", claimStatus: "Applied", createdAt: 1795824060000 },
+      { id: "exp-seed-10", date: "2026-12-01", category: "Other", description: "Transfer", paymentMethod: "UPI", amount: 5000, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1796083200000 },
+      { id: "exp-seed-11", date: "2026-12-01", category: "Food & Dining", description: "Snacks", paymentMethod: "UPI", amount: 230, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1796083260000 },
+      { id: "exp-seed-12", date: "2026-12-01", category: "Food & Dining", description: "Sweets", paymentMethod: "UPI", amount: 139, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1796083320000 },
+      { id: "exp-seed-13", date: "2026-12-01", category: "Food & Dining", description: "Dinner order", paymentMethod: "UPI", amount: 191.02, from: "", to: "", claim: "Yes", claimStatus: "Applied", createdAt: 1796083380000 },
+    ],
+    investments: [
+      { id: "inv-seed-01", name: "HDFC Nifty 50 Index Fund", category: "Mutual Fund", amountPerPayment: 1000, plan: "Monthly", startDate: "2026-11-11", autoPay: true, createdAt: 1794355200000 },
+      { id: "inv-seed-02", name: "Nifty Smallcap 250", category: "Stocks", amountPerPayment: 200, plan: "One time", startDate: "2026-11-03", autoPay: false, createdAt: 1793664000000 },
+      { id: "inv-seed-03", name: "Digital Gold", category: "Gold", amountPerPayment: 501, plan: "One time", startDate: "2026-11-03", autoPay: false, createdAt: 1793664060000 },
+    ],
+  };
+}
 
 describe("Track route & financial engine", () => {
   beforeEach(() => {
@@ -34,8 +63,16 @@ describe("Track route & financial engine", () => {
     ]);
   });
 
+  it("initializes blank Track defaults with zero fake data", () => {
+    const clean = createDefaultTrackState("2026-12-03");
+    expect(clean.expenses).toEqual([]);
+    expect(clean.investments).toEqual([]);
+    expect(clean.profile.monthlySalary).toBe(0);
+    expect(clean.settings.savedPlaces).toEqual([]);
+  });
+
   it("matches all December 2026 dashboard, cash flow, claims, and daily metrics from the Excel sheet", () => {
-    const state = createDefaultTrackState("2026-12-03");
+    const state = createSampleMathFixture();
     const snap = computeTrackDashboard(state, "2026-12-03");
 
     expect(snap.monthLabel).toBe("December 2026");
@@ -96,7 +133,7 @@ describe("Track route & financial engine", () => {
   });
 
   it("accurately computes November 2026 lookback and handles future months without NaN", () => {
-    const state = createDefaultTrackState("2026-12-03");
+    const state = createSampleMathFixture();
     state.viewAnchorDate = "2026-11-15";
 
     const nov = computeTrackDashboard(state, "2026-12-03");
@@ -122,7 +159,7 @@ describe("Track route & financial engine", () => {
   });
 
   it("handles negative refunds, category warning thresholds, uncategorized entries, and approved claims", () => {
-    const state = createDefaultTrackState("2026-12-03");
+    const state = createSampleMathFixture();
     const foodCfg = state.settings.categories.find((c) => c.name === "Food & Dining")!;
     foodCfg.monthlyBudget = 500; // Spent 560.02 -> Over budget
     const utilCfg = state.settings.categories.find((c) => c.name === "Utilities & Bills")!;
@@ -218,7 +255,7 @@ describe("Track route & financial engine", () => {
   });
 
   it("roundtrips CSV exports, skips dashboard headers without false errors, deduplicates, and parses DD-MMM-YYYY", () => {
-    const state = createDefaultTrackState("2026-12-03");
+    const state = createSampleMathFixture();
     const csv = exportExpensesToCsv(state.expenses);
     const { imported, skipped } = importExpensesFromCsv(csv);
     expect(skipped).toBe(0);
@@ -306,7 +343,7 @@ describe("Track route & financial engine", () => {
 
     window.localStorage.setItem("xperter.track.v1:uid_corrupt", "{bad json");
     const recovered = loadTrackState("uid_corrupt");
-    expect(recovered.expenses).toHaveLength(13);
+    expect(recovered.expenses).toHaveLength(0);
 
     expect(formatCurrency(-5560.02, "₹")).toBe("-₹5,560.02");
     expect(formatCurrency(10000, "₹")).toBe("₹10,000");

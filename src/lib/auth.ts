@@ -443,9 +443,10 @@ function readLocalUser(): AppUser | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AppUser>;
     if (!parsed || typeof parsed.email !== "string" || !parsed.email) return null;
-    const email = parsed.email.slice(0, BLUEPRINT_LIMITS.MAX_EMAIL_LENGTH);
+    const rawEmail = parsed.email;
+    const email = rawEmail.slice(0, BLUEPRINT_LIMITS.MAX_EMAIL_LENGTH);
     const cleanEmail = email.toLowerCase().trim();
-    const fallbackName = email.split("@")[0] || "Lumen User";
+    const fallbackName = email.split("@")[0] || "Account";
     const uid = sanitizeId(parsed.uid || `usr_${cleanEmail}`);
     const override = readProfileOverride(uid);
     const name = (override.name || parsed.name || fallbackName)
@@ -509,10 +510,10 @@ function writeLocalUser(user: AppUser | null, rememberMe = true) {
 }
 
 export function toAppUser(u: FirebaseUser): AppUser {
-  const rawEmail = u.email || "user@lumen.app";
+  const rawEmail = u.email || "";
   const email = rawEmail.slice(0, BLUEPRINT_LIMITS.MAX_EMAIL_LENGTH);
   const cleanEmail = email.toLowerCase().trim();
-  const fallbackName = email.split("@")[0] || "Lumen User";
+  const fallbackName = email.split("@")[0] || "Account";
   const uid = sanitizeId(u.uid);
   const override = readProfileOverride(uid);
   const name = (override.name || u.displayName || fallbackName)
@@ -542,7 +543,7 @@ export function toAppUser(u: FirebaseUser): AppUser {
     uid,
     email: cleanEmail,
     usernameId: lumenId,
-    displayName: name || "Lumen User",
+    displayName: name || "Account",
     photoURL,
     createdAtMs: dictEntry?.createdAtMs || Date.now(),
   });

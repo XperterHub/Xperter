@@ -32,15 +32,50 @@ if (typeof Element !== "undefined") {
 }
 
 import { Route } from "@/routes/app.page-5";
+import { createDefaultTrackState, saveTrackState } from "@/lib/track-tracker";
 
 const TrackPage = (Route as unknown as { component: React.ComponentType }).component;
+
+function seedTrackWorkflowFixture() {
+  const base = createDefaultTrackState("2026-12-03");
+  saveTrackState({
+    ...base,
+    viewAnchorDate: "2026-12-03",
+    profile: { ...base.profile, monthlySalary: 10000 },
+    expenses: [
+      { id: "e-nov-1", date: "2026-11-17", category: "Travel", description: "Train ticket", paymentMethod: "UPI", amount: 839, from: "Station A", to: "Station B", claim: "Yes", claimStatus: "Applied", createdAt: 1794873600000 },
+      { id: "e-nov-2", date: "2026-11-17", category: "Food & Dining", description: "Food Expense", paymentMethod: "UPI", amount: 274.05, from: "", to: "", claim: "Yes", claimStatus: "Applied", createdAt: 1794873660000 },
+      { id: "e-nov-3", date: "2026-11-17", category: "Travel", description: "Metro ride", paymentMethod: "UPI", amount: 175, from: "Station B", to: "Office", claim: "No", claimStatus: "", createdAt: 1794873720000 },
+      { id: "e-nov-4", date: "2026-11-19", category: "Travel", description: "Campus cab", paymentMethod: "UPI", amount: 353, from: "Home", to: "Campus", claim: "No", claimStatus: "", createdAt: 1795046400000 },
+      { id: "e-nov-5", date: "2026-11-20", category: "Utilities & Bills", description: "Utilities", paymentMethod: "UPI", amount: 78, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795132800000 },
+      { id: "e-nov-6", date: "2026-11-24", category: "Other", description: "Gift", paymentMethod: "UPI", amount: 300, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795478400000 },
+      { id: "e-nov-7", date: "2026-11-24", category: "Food & Dining", description: "Team dinner", paymentMethod: "UPI", amount: 200, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795478460000 },
+      { id: "e-nov-8", date: "2026-11-28", category: "Other", description: "Decor item", paymentMethod: "UPI", amount: 70, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1795824000000 },
+      { id: "e-nov-9", date: "2026-11-28", category: "Food & Dining", description: "Breakfast order", paymentMethod: "UPI", amount: 171, from: "", to: "", claim: "Yes", claimStatus: "Applied", createdAt: 1795824060000 },
+      { id: "e-dec-1", date: "2026-12-01", category: "Other", description: "Family transfer", paymentMethod: "UPI", amount: 5000, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1796083200000 },
+      { id: "e-dec-2", date: "2026-12-01", category: "Food & Dining", description: "Groceries & snacks", paymentMethod: "UPI", amount: 230, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1796083260000 },
+      { id: "e-dec-3", date: "2026-12-01", category: "Food & Dining", description: "Bakery sweets", paymentMethod: "UPI", amount: 139, from: "", to: "", claim: "No", claimStatus: "", createdAt: 1796083320000 },
+      { id: "e-dec-4", date: "2026-12-01", category: "Food & Dining", description: "Buy lunch from WOW! China for Dinner", paymentMethod: "UPI", amount: 191.02, from: "", to: "", claim: "Yes", claimStatus: "Applied", createdAt: 1796083380000 },
+    ],
+    investments: [
+      { id: "i-1", name: "HDFC Nifty 50 Index Fund", category: "Mutual Fund", amountPerPayment: 1000, plan: "Monthly", startDate: "2026-11-11", autoPay: true, createdAt: 1794355200000 },
+    ],
+  });
+}
 
 describe("Track Page (/app/page-5) UI & Workflows", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
+  it("renders a clean ₹0 Track ledger with zero fake data on initial empty load", () => {
+    render(<TrackPage />);
+    expect(screen.getByTestId("track-kpi-month-spent")).toHaveTextContent("₹0");
+    expect(screen.getByTestId("track-kpi-savings-left")).toHaveTextContent("₹0");
+  });
+
   it("renders Track Overview with unified Spent & Remaining pulse, wide Graph Viewer dropdown, and zero cross-page links", async () => {
+    seedTrackWorkflowFixture();
     const { container } = render(<TrackPage />);
 
     expect(screen.getByTestId("track-page-root")).toBeInTheDocument();
@@ -119,6 +154,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
   });
 
   it("switches months to November 2026 and updates Spent & Remaining KPIs cleanly", () => {
+    seedTrackWorkflowFixture();
     render(<TrackPage />);
 
     // Switch to future empty month -> empty Overview banner & Add Expense button must stay absent
@@ -135,6 +171,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
   });
 
   it("reveals Travel From/To fields only when Travel category is selected, logs expenses & refunds, and recalculates totals", async () => {
+    seedTrackWorkflowFixture();
     render(<TrackPage />);
 
     fireEvent.click(screen.getByTestId("track-add-expense-btn"));
@@ -209,6 +246,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
   });
 
   it("supports switching across Expenses and Investments without Settings or Daily", async () => {
+    seedTrackWorkflowFixture();
     render(<TrackPage />);
 
     expect(screen.queryByTestId("track-tab-settings")).toBeNull();
@@ -229,6 +267,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
   });
 
   it("supports pre-toggled refund sign and retains Expenses filters across month updates", async () => {
+    seedTrackWorkflowFixture();
     render(<TrackPage />);
 
     // Expenses: Add Entry button removed, search bar aligned, switching to All months stays intact via header Log Expense
@@ -259,6 +298,7 @@ describe("Track Page (/app/page-5) UI & Workflows", () => {
   });
 
   it("supports switching Manual & Auto inside Log Expense, auto-sorting single & bulk receipts with Company Claim, and removing Manual/Auto friction", async () => {
+    seedTrackWorkflowFixture();
     render(<TrackPage />);
 
     fireEvent.click(screen.getByTestId("track-add-expense-btn"));

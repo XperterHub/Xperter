@@ -862,24 +862,7 @@ export function loadSavedTodos(): TodoItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return [
-        {
-          id: "init-gym",
-          text: "GYM",
-          completed: false,
-          priority: "high",
-          tag: "fitness",
-          itemType: "habit",
-          estimatedTime: "1h",
-          alarmTime: "6:00 PM",
-          alarmTimestamp: getNextAlarmTimestamp(18, 0, [1, 2, 3, 4, 5]),
-          alarmEnabled: true,
-          alarmFired: false,
-          repeat: "weekdays",
-          days: [1, 2, 3, 4, 5],
-          createdAt: Date.now() - 3600000,
-        },
-      ];
+      return [];
     }
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];

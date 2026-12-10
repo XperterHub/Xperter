@@ -5,7 +5,6 @@ import {
   Coins,
   Download,
   FolderSync,
-  RotateCcw,
   Trash2,
   Upload,
   Wallet,
@@ -129,7 +128,6 @@ export function TrackSettingsTab({
   onSaveSettings,
   onExportCsv,
   onImportCsvFile,
-  onRequestRestoreSample,
   onRequestClearAll,
 }: {
   settings: TrackSettings;
@@ -139,7 +137,6 @@ export function TrackSettingsTab({
   onSaveSettings: (next: TrackSettings) => void;
   onExportCsv: () => void;
   onImportCsvFile: (file: File) => void;
-  onRequestRestoreSample: () => void;
   onRequestClearAll: () => void;
 }) {
   const csvInputRef = useRef<HTMLInputElement>(null);
@@ -326,7 +323,7 @@ export function TrackSettingsTab({
               e.currentTarget.value = "";
             }}
           />
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Button
               type="button"
               variant="ghost"
@@ -351,21 +348,11 @@ export function TrackSettingsTab({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={onRequestRestoreSample}
-              className="glass settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-glass-edge px-3 text-xs"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Restore Sample</span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
               onClick={onRequestClearAll}
               className="settings-trigger-btn h-8 justify-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-3 text-xs text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Start Blank</span>
+              <span>Clear Ledger</span>
             </Button>
           </div>
         </div>

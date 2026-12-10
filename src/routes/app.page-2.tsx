@@ -69,7 +69,7 @@ export const Route = createFileRoute("/app/page-2")({
 
 function CloudupPage() {
   const { user } = useAuthState();
-  const effectiveUid = user?.uid || "demo_local_user";
+  const effectiveUid = user?.uid || "local_user";
   const currentUsername = sanitizeUsernameId(user?.name || user?.email?.split("@")[0] || "user");
 
   // Google Drive & Cloud Uploading connection state

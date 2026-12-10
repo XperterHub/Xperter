@@ -97,7 +97,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 function VaultPage() {
   const { user } = useAuthState();
-  const effectiveUid = user?.uid || "demo_local_user";
+  const effectiveUid = user?.uid || "local_user";
   const currentUsername = sanitizeUsernameId(
     user?.name || user?.email?.split("@")[0] || "user",
   );

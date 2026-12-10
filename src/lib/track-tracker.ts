@@ -120,12 +120,7 @@ export const DEFAULT_CATEGORY_CONFIGS: TrackCategoryConfig[] = [
   { id: "other", name: "Other", monthlyBudget: 0, salaryPercent: 0.03 },
 ];
 
-export const DEFAULT_SAVED_PLACES: string[] = [
-  "Erode Lakshmi Nagar Bye Pass 1",
-  "KR Puram Railway Station",
-  "Home",
-  "Office",
-];
+export const DEFAULT_SAVED_PLACES: string[] = [];
 
 export const DEFAULT_PROFILE: TrackProfile = {
   fullName: "",
@@ -136,7 +131,7 @@ export const DEFAULT_PROFILE: TrackProfile = {
   maritalStatus: "Single",
   dependents: 0,
   salaryBank: "",
-  monthlySalary: 10000,
+  monthlySalary: 0,
 };
 
 export const DEFAULT_SETTINGS: TrackSettings = {
@@ -145,213 +140,8 @@ export const DEFAULT_SETTINGS: TrackSettings = {
   categoryBudgetsEnabled: false,
   categories: DEFAULT_CATEGORY_CONFIGS.map((c) => ({ ...c })),
   paymentMethods: [...DEFAULT_PAYMENT_METHODS],
-  savedPlaces: [...DEFAULT_SAVED_PLACES],
+  savedPlaces: [],
 };
-
-export const SEED_EXPENSES: TrackExpense[] = [
-  {
-    id: "exp-seed-01",
-    date: "2026-11-17",
-    category: "Travel",
-    description: "Erode Lakshmi Nagar Bye Pass 1 to KR Puram Railway Station",
-    paymentMethod: "UPI",
-    amount: 839,
-    from: "Erode Lakshmi Nagar Bye Pass 1",
-    to: "KR Puram Railway Station",
-    claim: "Yes",
-    claimStatus: "Applied",
-    createdAt: 1794873600000,
-  },
-  {
-    id: "exp-seed-02",
-    date: "2026-11-17",
-    category: "Food & Dining",
-    description: "Food Expense at Triaxis",
-    paymentMethod: "UPI",
-    amount: 274.05,
-    from: "",
-    to: "",
-    claim: "Yes",
-    claimStatus: "Applied",
-    createdAt: 1794873660000,
-  },
-  {
-    id: "exp-seed-03",
-    date: "2026-11-17",
-    category: "Travel",
-    description: "KR Puram Railway Station to Triaxis Splendour",
-    paymentMethod: "UPI",
-    amount: 175,
-    from: "KR Puram Railway Station",
-    to: "Triaxis Splendour",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1794873720000,
-  },
-  {
-    id: "exp-seed-04",
-    date: "2026-11-19",
-    category: "Travel",
-    description: "PES University",
-    paymentMethod: "UPI",
-    amount: 353,
-    from: "Triaxis Splendour",
-    to: "PES University",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1795046400000,
-  },
-  {
-    id: "exp-seed-05",
-    date: "2026-11-20",
-    category: "Utilities & Bills",
-    description: "Fab Liquid for washing cloths",
-    paymentMethod: "UPI",
-    amount: 78,
-    from: "-",
-    to: "-",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1795132800000,
-  },
-  {
-    id: "exp-seed-06",
-    date: "2026-11-24",
-    category: "Other",
-    description: "Jagadeep sir marriage Contribution",
-    paymentMethod: "UPI",
-    amount: 300,
-    from: "-",
-    to: "-",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1795478400000,
-  },
-  {
-    id: "exp-seed-07",
-    date: "2026-11-24",
-    category: "Food & Dining",
-    description: "Me and Jagan anna went for night dinner",
-    paymentMethod: "UPI",
-    amount: 200,
-    from: "-",
-    to: "-",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1795478460000,
-  },
-  {
-    id: "exp-seed-08",
-    date: "2026-11-28",
-    category: "Other",
-    description: "Bought Decorative Small Box for my Amma and Appa at Dmart",
-    paymentMethod: "UPI",
-    amount: 70,
-    from: "",
-    to: "",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1795824000000,
-  },
-  {
-    id: "exp-seed-09",
-    date: "2026-11-28",
-    category: "Food & Dining",
-    description: "Buy Breakfast from toing Plain Dosa, Set Dosa, Order Packing Charges",
-    paymentMethod: "UPI",
-    amount: 171,
-    from: "-",
-    to: "-",
-    claim: "Yes",
-    claimStatus: "Applied",
-    createdAt: 1795824060000,
-  },
-  {
-    id: "exp-seed-10",
-    date: "2026-12-01",
-    category: "Other",
-    description: "Send 5K to Family",
-    paymentMethod: "UPI",
-    amount: 5000,
-    from: "",
-    to: "",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1796083200000,
-  },
-  {
-    id: "exp-seed-11",
-    date: "2026-12-01",
-    category: "Food & Dining",
-    description: "Buy Coconut Oil, Lays, Frozen Dessert Cone Icecream",
-    paymentMethod: "UPI",
-    amount: 230,
-    from: "",
-    to: "",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1796083260000,
-  },
-  {
-    id: "exp-seed-12",
-    date: "2026-12-01",
-    category: "Food & Dining",
-    description: "Buy Lal Andhra Murukku and A2B ButterMurukku Namkeen for Lokesh Anna",
-    paymentMethod: "UPI",
-    amount: 139,
-    from: "",
-    to: "",
-    claim: "No",
-    claimStatus: "",
-    createdAt: 1796083320000,
-  },
-  {
-    id: "exp-seed-13",
-    date: "2026-12-01",
-    category: "Food & Dining",
-    description: "Buy lunch from WOW! China for Dinner",
-    paymentMethod: "UPI",
-    amount: 191.02,
-    from: "",
-    to: "",
-    claim: "Yes",
-    claimStatus: "Applied",
-    createdAt: 1796083380000,
-  },
-];
-
-export const SEED_INVESTMENTS: TrackInvestment[] = [
-  {
-    id: "inv-seed-01",
-    name: "HDFC Nifty 50 Index Fund",
-    category: "Mutual Fund",
-    amountPerPayment: 1000,
-    plan: "Monthly",
-    startDate: "2026-11-11",
-    autoPay: true,
-    createdAt: 1794355200000,
-  },
-  {
-    id: "inv-seed-02",
-    name: "HDFC Nifty Smallcap 250",
-    category: "Stocks",
-    amountPerPayment: 200,
-    plan: "One time",
-    startDate: "2026-11-03",
-    autoPay: false,
-    createdAt: 1793664000000,
-  },
-  {
-    id: "inv-seed-03",
-    name: "Aura Gold",
-    category: "Gold",
-    amountPerPayment: 501,
-    plan: "One time",
-    startDate: "2026-11-03",
-    autoPay: false,
-    createdAt: 1793664060000,
-  },
-];
 
 export function roundCurrency(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -1125,24 +915,17 @@ export function computeTrackDashboard(
 
 export function createDefaultTrackState(todayOverrideIso?: string): TrackStoreState {
   const today = parseIsoDate(todayOverrideIso ?? "") ? todayOverrideIso! : getTodayIso();
-  const todayInSeedWindow =
-    today.startsWith("2026-11-") || today.startsWith("2026-12-");
-  const defaultAnchor = todayOverrideIso
-    ? today
-    : todayInSeedWindow
-      ? today
-      : "2026-12-03";
   return {
     version: 1,
-    viewAnchorDate: defaultAnchor,
-    expenses: SEED_EXPENSES.map((e) => ({ ...e })),
-    investments: SEED_INVESTMENTS.map((i) => ({ ...i })),
+    viewAnchorDate: today,
+    expenses: [],
+    investments: [],
     profile: { ...DEFAULT_PROFILE },
     settings: {
       ...DEFAULT_SETTINGS,
       categories: DEFAULT_CATEGORY_CONFIGS.map((c) => ({ ...c })),
       paymentMethods: [...DEFAULT_PAYMENT_METHODS],
-      savedPlaces: [...DEFAULT_SAVED_PLACES],
+      savedPlaces: [],
     },
   };
 }

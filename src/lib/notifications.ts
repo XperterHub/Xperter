@@ -70,68 +70,7 @@ export function saveCustomAnnouncement(ann: AppAnnouncement): void {
   } catch {}
 }
 
-export const INITIAL_APP_ANNOUNCEMENTS: AppAnnouncement[] = [
-  {
-    id: "ann_lumen_2_4",
-    title: "Xperter 2.4 · Chrome & Liquid Glass Workspace",
-    summary:
-      "Refined liquid-lens refraction, adaptive frost controls, and zero-shift modal navigation across desktop, tablet, and mobile.",
-    body: "Welcome to Xperter 2.4. This release introduces hardware-accelerated liquid glass surfaces, per-account theme and frost persistence synced with Cloud Firestore, and a unified Announcements Inbox to keep every workspace member informed on platform updates.",
-    category: "update",
-    version: "v2.4",
-    author: "Xperter Core Team",
-    date: "Today",
-    createdAtMs: 1761264000000,
-    pinned: true,
-    acknowledgedCount: 28,
-    acknowledgedByMe: false,
-  },
-  {
-    id: "ann_realtime_notifications",
-    title: "Instant Thread Notifications & Live Presence",
-    summary:
-      "Real-time online status via Firebase Realtime Database, live typing indicators in chat headers, and customizable notification alerts.",
-    body: "Stay on top of active conversations with instant notifications for incoming messages, friend requests, and platform announcements. Toggle notification sound chimes or enable Do Not Disturb mode directly from the Messages notification center.",
-    category: "feature",
-    version: "v2.3",
-    author: "Xperter Engineering",
-    date: "Yesterday",
-    createdAtMs: 1761177600000,
-    pinned: true,
-    acknowledgedCount: 19,
-    acknowledgedByMe: false,
-  },
-  {
-    id: "ann_voice_polls",
-    title: "HD Spatial Voice Notes & Live Thread Polls",
-    summary:
-      "Record waveform voice notes with variable playback speed (1x, 1.5x, 2x) and run instant multi-option polls inside any conversation.",
-    body: "Use the microphone button in the message composer to capture voice notes with interactive waveform scrubbing, or open the attachment menu to launch a real-time poll for quick team decisions.",
-    category: "feature",
-    version: "v2.2",
-    author: "Xperter Product",
-    date: "Oct 21",
-    createdAtMs: 1761004800000,
-    pinned: false,
-    acknowledgedCount: 34,
-    acknowledgedByMe: true,
-  },
-  {
-    id: "ann_security_vault",
-    title: "Zero-Trust Firestore Rules & Shareable User IDs",
-    summary:
-      "Strict attribute-based access control, PII isolation, and shareable Xperter User IDs (XPT-XXXXXX) for private friend connections.",
-    body: "All conversation threads and user directory lookups are protected by hardened Firestore security rules. Connect with teammates using your unique Xperter User ID without exposing personal email addresses.",
-    category: "security",
-    version: "v2.1",
-    author: "Xperter Security",
-    date: "Oct 18",
-    createdAtMs: 1760745600000,
-    pinned: false,
-    acknowledgedCount: 41,
-    acknowledgedByMe: true,
-  },
-];
+export const INITIAL_APP_ANNOUNCEMENTS: AppAnnouncement[] = [];
 
 export function filterAnnouncements(
   announcements: AppAnnouncement[],

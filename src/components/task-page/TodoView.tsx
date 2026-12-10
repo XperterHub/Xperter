@@ -32,6 +32,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
@@ -50,9 +51,15 @@ import {
   type PriorityLevel,
 } from "./autoPlanner";
 import {
+  addCustomRingtone,
+  BUILTIN_RINGTONES,
+  deleteCustomRingtone,
+  getRingtoneDisplayName,
+  loadCustomRingtonesMeta,
   loadTaskSettings,
   saveTaskSettings,
   playAlarmSound,
+  type CustomRingtoneMeta,
   type TaskSettings,
   type RingtoneType,
 } from "./alarmAudio";
@@ -85,14 +92,48 @@ export function TodoView() {
   // Clear completed confirm popup
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
-  // Task settings popover
+  // Task settings popover & custom alarm ringtones
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [taskSettings, setTaskSettings] = useState<TaskSettings>(loadTaskSettings);
+  const [customRingtones, setCustomRingtones] = useState<CustomRingtoneMeta[]>(
+    loadCustomRingtonesMeta,
+  );
+  const ringtoneFileInputRef = useRef<HTMLInputElement>(null);
 
   // Initial load
   useEffect(() => {
     setTodos(loadSavedTodos());
+    setCustomRingtones(loadCustomRingtonesMeta());
   }, []);
+
+  const handleAddCustomRingtone = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+
+    try {
+      const added = await addCustomRingtone(file);
+      const nextMeta = loadCustomRingtonesMeta();
+      setCustomRingtones(nextMeta);
+      const nextTone: RingtoneType = `custom:${added.id}`;
+      handleUpdateSettings("ringtone", nextTone);
+      playAlarmSound(nextTone, taskSettings.volume);
+      toast.success(`Added custom alarm "${added.name}"`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add custom audio");
+    }
+  };
+
+  const handleRemoveCustomRingtone = async (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const nextMeta = await deleteCustomRingtone(id);
+    setCustomRingtones(nextMeta);
+    if (taskSettings.ringtone === `custom:${id}`) {
+      handleUpdateSettings("ringtone", "chime");
+    }
+    toast.success("Custom alarm removed");
+  };
 
   const updateTodosState = (updater: (prev: TodoItem[]) => TodoItem[]) => {
     setTodos((prev) => {
@@ -410,6 +451,14 @@ export function TodoView() {
       data-testid="task-page-root"
       className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
+      <input
+        ref={ringtoneFileInputRef}
+        data-testid="custom-ringtone-file-input"
+        type="file"
+        accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm"
+        className="hidden"
+        onChange={(e) => void handleAddCustomRingtone(e)}
+      />
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
         {/* ================================================================= */}
         {/* 1. UNIFIED COMMAND HEADER & FILTER DOCK                           */}
@@ -530,18 +579,21 @@ export function TodoView() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              data-testid="alarm-ringtone-trigger"
                               className="settings-trigger-btn glass flex-1 justify-between rounded-xl border border-border/60 px-3 text-xs font-semibold text-foreground hover:bg-glass-strong"
                             >
-                              <span className="capitalize">{taskSettings.ringtone}</span>
-                              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                              <span className="truncate capitalize">
+                                {getRingtoneDisplayName(taskSettings.ringtone, customRingtones)}
+                              </span>
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="start"
                             sideOffset={6}
-                            className="settings-popover glass z-[100] w-44 rounded-2xl p-1.5"
+                            className="settings-popover glass z-[100] w-48 rounded-2xl p-1.5"
                           >
-                            {(["chime", "beep", "zen", "radar"] as RingtoneType[]).map((r) => (
+                            {BUILTIN_RINGTONES.map((r) => (
                               <DropdownMenuItem
                                 key={r}
                                 onClick={() => {
@@ -556,6 +608,51 @@ export function TodoView() {
                                 )}
                               </DropdownMenuItem>
                             ))}
+
+                            {customRingtones.length > 0 && (
+                              <>
+                                <DropdownMenuSeparator className="my-1 bg-border/50" />
+                                {customRingtones.map((ct) => {
+                                  const customKey: RingtoneType = `custom:${ct.id}`;
+                                  const isSelected = taskSettings.ringtone === customKey;
+                                  return (
+                                    <div key={ct.id} className="flex items-center gap-1">
+                                      <DropdownMenuItem
+                                        onClick={() => {
+                                          handleUpdateSettings("ringtone", customKey);
+                                          playAlarmSound(customKey, taskSettings.volume);
+                                        }}
+                                        className="settings-trigger-btn flex min-w-0 flex-1 items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium"
+                                      >
+                                        <span className="truncate">{ct.name}</span>
+                                        {isSelected && (
+                                          <Check className="h-3.5 w-3.5 shrink-0 text-primary stroke-[2.5]" />
+                                        )}
+                                      </DropdownMenuItem>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => void handleRemoveCustomRingtone(ct.id, e)}
+                                        aria-label={`Remove ${ct.name}`}
+                                        title={`Remove ${ct.name}`}
+                                        className="settings-trigger-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </>
+                            )}
+
+                            <DropdownMenuSeparator className="my-1 bg-border/50" />
+                            <DropdownMenuItem
+                              data-testid="add-custom-ringtone-btn"
+                              onClick={() => ringtoneFileInputRef.current?.click()}
+                              className="settings-trigger-btn flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-primary"
+                            >
+                              <Plus className="h-3.5 w-3.5 shrink-0" />
+                              <span>Add custom</span>
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
 

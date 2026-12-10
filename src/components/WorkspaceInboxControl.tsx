@@ -35,7 +35,6 @@ import {
   triggerSettingsHaptic,
 } from "@/components/SettingsControl";
 import { useAuthState } from "@/lib/auth";
-import { createConversationBetweenUsers } from "@/lib/conversations";
 import { db, normalizeLumenId } from "@/lib/firebase";
 import {
   countUnreadAnnouncements,
@@ -106,15 +105,6 @@ export function InboxAnimatedIcon({ open }: { open: boolean }) {
   );
 }
 
-interface ConvSummary {
-  id: string;
-  name: string;
-  unread?: number;
-  lastMessageText: string;
-  lastMessageTime: string;
-  updatedAtMs: number;
-}
-
 function readStringArray(key: string, fallback: string[] = []): string[] {
   if (typeof window === "undefined") return fallback;
   try {
@@ -162,60 +152,10 @@ export function WorkspaceInboxControl({
           setAnnouncements([...custom, ...INITIAL_APP_ANNOUNCEMENTS]);
         }
       }
-      setReadAnnouncementIds(
-        readStringArray(
-          READ_ANN_KEY,
-          INITIAL_APP_ANNOUNCEMENTS.map((a) => a.id),
-        ),
-      );
+      setReadAnnouncementIds(readStringArray(READ_ANN_KEY, []));
       setReadNotificationIds(readStringArray(READ_NOTIF_KEY, []));
     } catch {}
   }, []);
-
-  const [cloudConversations, setCloudConversations] = useState<ConvSummary[]>([]);
-
-  // Subscribe to Firestore conversations
-  useEffect(() => {
-    if (!user?.uid) {
-      setCloudConversations([]);
-      return;
-    }
-
-    const convQuery = query(
-      collection(db, "conversations"),
-      where("participantIds", "array-contains", user.uid),
-    );
-
-    const unsubConv = onSnapshot(
-      convQuery,
-      (snap) => {
-        const items: ConvSummary[] = [];
-        for (const d of snap.docs) {
-          const data = d.data();
-          const ts = data.updatedAt as Timestamp | undefined;
-          const otherName =
-            Array.isArray(data.participantNames) && data.participantNames.length > 0
-              ? data.participantNames.find((n: string) => n && n !== user.name) || "Chat"
-              : "Chat";
-          const unreadCount = typeof data.unread === "number" ? data.unread : 0;
-          items.push({
-            id: d.id,
-            name: String(data.name || otherName),
-            unread: unreadCount,
-            lastMessageText: String(data.lastMessageText || ""),
-            lastMessageTime: String(data.lastMessageTime || ""),
-            updatedAtMs: ts ? ts.toMillis() : Date.now(),
-          });
-        }
-        setCloudConversations(items.sort((a, b) => b.updatedAtMs - a.updatedAtMs));
-      },
-      () => {},
-    );
-
-    return () => {
-      unsubConv();
-    };
-  }, [user]);
 
   // Subscribe in real-time to incoming friend requests directed to current user (both Firestore and Shared Realtime store)
   const [cloudFriendRequests, setCloudFriendRequests] = useState<Array<{
@@ -361,13 +301,11 @@ export function WorkspaceInboxControl({
     };
   }, [user?.uid, user?.lumenId]);
 
-  const activeConversations = cloudConversations;
-
   const synthesizedNotifications = useMemo(() => {
     return synthesizeWorkspaceNotifications({
       currentUserUid: user?.uid,
       currentUserLumenId: user?.lumenId,
-      contacts: activeConversations,
+      contacts: [],
       friendRequests: cloudFriendRequests,
       announcements,
       readAnnouncementIds,
@@ -377,7 +315,6 @@ export function WorkspaceInboxControl({
   }, [
     user?.uid,
     user?.lumenId,
-    activeConversations,
     cloudFriendRequests,
     announcements,
     readAnnouncementIds,
@@ -388,7 +325,6 @@ export function WorkspaceInboxControl({
 
   const handleAcceptFriendRequest = async (item: AppNotification) => {
     if (!item.friendRequestId || !user) return;
-    const req = cloudFriendRequests.find((r) => r.id === item.friendRequestId);
 
     try {
       // 1. Update shared realtime store immediately
@@ -400,15 +336,6 @@ export function WorkspaceInboxControl({
         status: "accepted",
         updatedAt: serverTimestamp(),
       }).catch(() => {});
-
-      // 3. Create conversation between both users
-      if (req) {
-        await createConversationBetweenUsers(user, {
-          uid: req.fromUid,
-          lumenId: req.fromLumenId,
-          displayName: req.fromName,
-        });
-      }
 
       markNotifRead(item.id);
       handleOpenChange(false);
@@ -519,7 +446,7 @@ export function WorkspaceInboxControl({
                   <Dialog.Title className="text-lg font-medium leading-tight sm:text-xl">
                     Workspace Inbox
                   </Dialog.Title>
-                  <span className="rounded-full bg-glass px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+                  <span className="rounded-full bg-glass px-2.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground tabular-nums">
                     {unreadNotifCount} unread
                   </span>
                 </div>
@@ -637,13 +564,13 @@ export function WorkspaceInboxControl({
                             {item.title}
                           </span>
                           {item.peerLumenId && (
-                            <span className="rounded-full bg-glass px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                            <span className="rounded-full bg-glass px-2 py-0.5 font-sans text-[10px] tabular-nums text-muted-foreground">
                               @{item.peerLumenId}
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                          <span className="font-sans text-[11px] text-muted-foreground tabular-nums">
                             {item.time}
                           </span>
                           {!item.read && (
@@ -743,8 +670,8 @@ export function WorkspaceInboxControl({
               <Sparkles className="h-3.5 w-3.5 text-foreground" />
               <span>
                 Your Unique ID:{" "}
-                <strong className="font-mono text-foreground">
-                  {user?.lumenId || "lumen_user"}
+                <strong className="font-sans tabular-nums text-foreground">
+                  {user?.lumenId || "Not signed in"}
                 </strong>
               </span>
             </div>

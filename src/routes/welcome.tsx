@@ -7,6 +7,7 @@ import {
   CloudUpload,
   FolderLock,
   LogOut,
+  Sparkles,
   TrendingUp,
   UserRound,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { TrackSettingsTab } from "@/components/track-page/TrackProfileSettingsTa
 import { TrackConfirmDialog } from "@/components/track-page/TrackModals";
 import { signOut, useAuthState } from "@/lib/auth";
 import { loadSavedTodos } from "@/components/task-page/autoPlanner";
+import { loadHaloState } from "@/lib/halo-store";
 import {
   getCustomCloudFolderName,
   hasVaultPassword,
@@ -30,7 +32,6 @@ import {
 import { formatVaultFolderName, sanitizeUsernameId } from "@/lib/username-id";
 import {
   createBlankTrackState,
-  createDefaultTrackState,
   exportExpensesToCsv,
   formatCurrency,
   getTodayIso,
@@ -58,7 +59,7 @@ function Welcome() {
   const nav = useNavigate();
   const { user, authReady } = useAuthState();
 
-  const effectiveUid = user?.uid || "demo_local_user";
+  const effectiveUid = user?.uid || "local_user";
   const currentUsername = sanitizeUsernameId(
     user?.lumenId || user?.name || user?.email?.split("@")[0] || "user",
   );
@@ -69,7 +70,6 @@ function Welcome() {
     loadPersonalDetails(effectiveUid, fallbackName, fallbackEmail),
   );
   const [trackState, setTrackState] = useState<TrackStoreState>(() => loadTrackState());
-  const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
   const [confirmBlankOpen, setConfirmBlankOpen] = useState(false);
 
   const todayIso = useMemo(() => getTodayIso(), []);
@@ -83,6 +83,7 @@ function Welcome() {
     () => loadSavedTodos().filter((t) => !t.completed).length,
     [],
   );
+  const haloState = useMemo(() => loadHaloState(effectiveUid), [effectiveUid]);
   const cloudFolderName = getCustomCloudFolderName(effectiveUid);
   const vaultFolderName = formatVaultFolderName(currentUsername);
 
@@ -196,13 +197,6 @@ function Welcome() {
     } catch {
       toast.error("Could not read CSV file");
     }
-  };
-
-  const handleRestoreSampleData = () => {
-    setConfirmRestoreOpen(false);
-    const fresh = createDefaultTrackState(todayIso);
-    updateTrack(() => fresh);
-    toast.success("Restored sample workbook data");
   };
 
   const handleStartBlank = () => {
@@ -387,6 +381,24 @@ function Welcome() {
                       {trackState.expenses.length} logs
                     </span>
                   </div>
+                </Link>
+
+                <Link
+                  to="/app/page-6"
+                  className="glass liquid-press col-span-2 flex items-center justify-between gap-2.5 rounded-xl border border-glass-edge px-3 py-2.5 hover:bg-glass-strong"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <span className="block font-semibold text-foreground">Halo</span>
+                      <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                        {haloState.sessions.length} sessions · {haloState.notes.length} notes
+                      </span>
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    Focus Hub
+                  </span>
                 </Link>
               </div>
             </GlassCard>
@@ -595,7 +607,6 @@ function Welcome() {
               onSaveSettings={handleSaveSettings}
               onExportCsv={handleExportCsv}
               onImportCsvFile={handleImportCsvFile}
-              onRequestRestoreSample={() => setConfirmRestoreOpen(true)}
               onRequestClearAll={() => setConfirmBlankOpen(true)}
             />
           </div>
@@ -603,20 +614,9 @@ function Welcome() {
       </div>
 
       <TrackConfirmDialog
-        open={confirmRestoreOpen}
-        onOpenChange={setConfirmRestoreOpen}
-        title="Restore sample workbook data?"
-        description="This replaces your current Track ledger with the initial November & December sample dataset."
-        confirmLabel="Restore Sample"
-        destructive={false}
-        icon="reset"
-        onConfirm={handleRestoreSampleData}
-      />
-
-      <TrackConfirmDialog
         open={confirmBlankOpen}
         onOpenChange={setConfirmBlankOpen}
-        title="Start a blank ledger?"
+        title="Clear Track ledger?"
         description="This clears all expenses, investments, and profile details in Track so you can start fresh."
         confirmLabel="Clear Ledger"
         onConfirm={handleStartBlank}

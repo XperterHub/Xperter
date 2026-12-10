@@ -1,18 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ComingSoon } from "@/components/ComingSoon";
+import { HaloView } from "@/components/halo/HaloView";
 
 export const Route = createFileRoute("/app/page-6")({
   head: () => ({
     meta: [
-      { title: "Halo — Coming soon · Xperter" },
-      { name: "description", content: "The Halo space in Xperter is coming soon." },
-      { property: "og:title", content: "Halo — Coming soon · Xperter" },
-      { property: "og:description", content: "The Halo space in Xperter is coming soon." },
+      { title: "Halo — Xperter" },
+      {
+        name: "description",
+        content: "Focus timer, persistent workspace notes, and live cross-app activity in Xperter.",
+      },
+      { property: "og:title", content: "Halo — Xperter" },
+      {
+        property: "og:description",
+        content: "Focus timer, persistent workspace notes, and live cross-app activity in Xperter.",
+      },
     ],
   }),
   component: Page,
 });
 
 function Page() {
-  return <ComingSoon kind="segments" name="Halo" index="05" />;
+  return <HaloView />;
 }
