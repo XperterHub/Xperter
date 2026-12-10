@@ -190,9 +190,9 @@ export function TrackSettingsTab({
   };
 
   return (
-    <div className="divide-y divide-glass-edge">
+    <div className="space-y-4 sm:space-y-5">
       {/* Monthly Income Section */}
-      <div className="space-y-4 p-5 sm:p-6">
+      <div className="glass-zone space-y-4 rounded-2xl p-5 sm:p-6">
         <div className="flex items-center gap-2.5">
           <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
           <h2 className="text-base font-medium text-foreground">Monthly Income</h2>
@@ -222,7 +222,7 @@ export function TrackSettingsTab({
               />
             </div>
 
-            <div className="flex flex-col justify-center border-l-0 sm:border-l sm:border-glass-edge/60 sm:pl-4">
+            <div className="glass-well flex flex-col justify-center rounded-xl px-3.5 py-2">
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <Calculator className="h-3 w-3" aria-hidden="true" />
                 Annual Take-Home
@@ -255,7 +255,7 @@ export function TrackSettingsTab({
       </div>
 
       {/* Currency & Ledger Data Management */}
-      <div className="space-y-4 p-5 sm:p-6">
+      <div className="glass-zone space-y-4 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Coins className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -292,7 +292,7 @@ export function TrackSettingsTab({
           </div>
         </div>
 
-        <div className="space-y-2.5 border-t border-glass-edge/60 pt-4">
+        <div className="glass-well space-y-2.5 rounded-2xl p-3.5">
           <div className="flex items-center gap-2">
             <FolderSync className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <h2 className="text-xs font-medium text-foreground">

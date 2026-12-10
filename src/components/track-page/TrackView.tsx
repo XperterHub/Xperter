@@ -432,63 +432,56 @@ export function TrackView() {
       <div
         data-testid="track-workspace-surface"
         style={{ "--box-delay": "0ms" } as CSSProperties}
-        className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+        className="plain-stage mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-3.5 sm:gap-4 pb-6"
       >
           {/* Unified Command Header & Tab Bar */}
-          <div className="p-4 sm:p-6">
-            {/* Upper Row: Title + Cash Flow Triad + Month Switcher & CTA */}
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="glass-zone space-y-3 rounded-2xl px-4 py-3.5 sm:px-6">
+            {/* Upper Row: Title + Inline Stat Chips & Primary CTA */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Left: Clean Brand & Current Date */}
               <div className="min-w-0 shrink-0">
-                <h1 className="text-2xl font-light tracking-[-0.03em] text-foreground sm:text-3xl">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                   Track
                 </h1>
                 <p
                   suppressHydrationWarning
-                  className="mt-0.5 text-xs tabular-nums text-muted-foreground"
+                  className="mt-0.5 text-[11px] tabular-nums text-muted-foreground"
                 >
                   {formatReadableDate(todayIso)}
                 </p>
               </div>
 
-              {/* Center: Integrated Cash-Flow Triad */}
-              <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center sm:text-left lg:mx-2 lg:max-w-[400px]">
-              <div className="px-3 sm:px-4">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Salary
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                  {formatCurrency(snapshot.salary, currency)}
-                </strong>
-              </div>
-              <div className="px-3 sm:px-4">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Invested
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                  {formatCurrency(snapshot.actualAutoInvested, currency)}
-                </strong>
-              </div>
-              <div className="px-3 sm:px-4">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Savings left
-                </span>
-                <strong
-                  data-testid="track-kpi-savings-left"
-                  className={`mt-0.5 block text-sm font-semibold tabular-nums ${
-                    snapshot.savingsLeft < 0
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-foreground"
-                  }`}
-                >
-                  {formatCurrency(snapshot.savingsLeft, currency)}
-                </strong>
-              </div>
-            </div>
+              {/* Right: Compact Summary Chips + Month Switcher + Log Expense CTA */}
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                    <span className="text-muted-foreground">Salary</span>
+                    <strong className="font-semibold text-foreground">
+                      {formatCurrency(snapshot.salary, currency)}
+                    </strong>
+                  </div>
+                  <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                    <span className="text-muted-foreground">Invested</span>
+                    <strong className="font-semibold text-emerald-700 dark:text-emerald-300">
+                      {formatCurrency(snapshot.actualAutoInvested, currency)}
+                    </strong>
+                  </div>
+                  <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                    <span className="text-muted-foreground">Savings left</span>
+                    <strong
+                      data-testid="track-kpi-savings-left"
+                      className={`font-semibold ${
+                        snapshot.savingsLeft < 0
+                          ? "text-rose-600 dark:text-rose-400"
+                          : "text-foreground"
+                      }`}
+                    >
+                      {formatCurrency(snapshot.savingsLeft, currency)}
+                    </strong>
+                  </div>
+                </div>
 
-            {/* Right: Month Switcher + Primary Log Expense CTA */}
-            <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-start lg:self-center">
-              {/* Month Switcher Pill */}
+                {/* Month Switcher Pill */}
               <div className="glass inline-flex h-10 items-center gap-1 rounded-full border border-glass-edge p-1">
                 <Button
                   type="button"
@@ -587,7 +580,7 @@ export function TrackView() {
           </div>
 
           {/* Integrated Bottom Navigation Dock */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge/60 pt-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div
               role="tablist"
               aria-label="Track sections"

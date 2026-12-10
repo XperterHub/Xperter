@@ -460,15 +460,15 @@ export function TodoView() {
       />
       <div
         data-testid="task-workspace-surface"
-        className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+        className="plain-stage mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 pb-6"
       >
-          {/* 1. Command Header Band */}
-          <div className="flex flex-col gap-4 p-4 sm:p-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          {/* 1. Unified Command Header Band */}
+          <div className="glass-zone flex flex-col gap-3.5 rounded-2xl px-4 py-3.5 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Left: Icon + Title */}
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="bg-pearl flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
+                  <CheckCircle2 className="h-4.5 w-4.5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
@@ -477,53 +477,37 @@ export function TodoView() {
                 </div>
               </div>
 
-              {/* Center: Integrated Task Summary Triad */}
-              <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[380px]">
-                <div className="px-3">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Pending
+              {/* Right: Compact Live Stats + Progress Meter + Settings */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                    <span className="text-muted-foreground">Pending</span>
+                    <strong className="font-semibold text-foreground">{habitsCount + tasksCount}</strong>
+                  </div>
+                  <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                    <span className="text-muted-foreground">Habits</span>
+                    <strong className="font-semibold text-foreground">{habitsCount}</strong>
+                  </div>
+                  <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                    <span className="text-muted-foreground">Done</span>
+                    <strong className="font-semibold text-emerald-700 dark:text-emerald-300">
+                      {completedCount}/{totalCount}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="glass-well flex h-9 items-center gap-2.5 rounded-full px-3">
+                  <div className="relative h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10 sm:w-20">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-primary to-emerald-400 shadow-[0_0_8px_rgba(56,189,248,0.5)] transition-all duration-500 ease-out"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+
+                  <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                    {progressPercent}%
                   </span>
-                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                    {habitsCount + tasksCount}
-                  </strong>
                 </div>
-                <div className="px-3">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Habits
-                  </span>
-                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                    {habitsCount}
-                  </strong>
-                </div>
-                <div className="px-3">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Done
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                  {completedCount}/{totalCount}
-                </strong>
-              </div>
-            </div>
-
-            {/* Right: Integrated Progress Meter + Task Settings Popover */}
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
-              <div className="glass flex h-9 items-center gap-3 rounded-full border border-glass-edge px-3.5 shadow-xs">
-                <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums text-foreground">
-                  <span>{completedCount}/{totalCount}</span>
-                  <span className="text-[11px] font-normal text-muted-foreground">done</span>
-                </div>
-
-                <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-foreground/10 sm:w-24">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-primary to-emerald-400 shadow-[0_0_8px_rgba(56,189,248,0.5)] transition-all duration-500 ease-out"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-
-                <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {progressPercent}%
-                </span>
-              </div>
 
               <Popover
                 open={settingsOpen}
@@ -696,7 +680,7 @@ export function TodoView() {
           </div>
 
           {/* Integrated Filter & Controls Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge/60 pt-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             {/* Sliding-Pill Filter Tabs */}
             <div className="relative inline-grid max-w-full grid-cols-4 items-center rounded-full border border-glass-edge bg-glass/50 p-1">
               <div
@@ -881,138 +865,138 @@ export function TodoView() {
           </div>
           </div>
 
-          {/* 2. Integrated Split Workspace: Capture Studio + Task Matrix Board */}
-          <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
-            {/* Left Pane (5 cols): Capture Studio (Auto Plan + Quick Add) */}
-            <div className="space-y-5 p-4 sm:p-6 md:col-span-5">
-            {/* Auto Plan Section */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                  Auto Plan
-                </h2>
-              </div>
-
-              <Textarea
-                value={rawPlanText}
-                onChange={(e) => setRawPlanText(e.target.value)}
-                placeholder="e.g. Do yoga at 6am, or go to the gym daily except Saturday and Sunday..."
-                className="glass glass-scroll min-h-[112px] w-full resize-none rounded-2xl border-glass-edge p-3.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary/50"
-              />
-
-              <div className="flex items-center justify-between gap-3">
-                {rawPlanText.length > 0 ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRawPlanText("")}
-                    className="settings-trigger-btn h-8 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Clear
-                  </Button>
-                ) : (
-                  <div />
-                )}
-
-                <Button
-                  type="button"
-                  onClick={handleRunAutoPlan}
-                  disabled={isPlanning || !rawPlanText.trim()}
-                  className="btn-ink liquid-press settings-trigger-btn relative inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-4 text-xs font-bold text-primary-foreground shadow-md transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-55"
+          {/* 2. Asymmetric Split Studio: Capture Column (Quick Add top + Auto Plan) & Board */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            {/* Left Rail (5 cols md / 4 cols lg) */}
+            <div className="space-y-4 md:col-span-5 lg:col-span-4">
+              {/* Quick Add First for Rapid Capture */}
+              <div className="glass-zone space-y-2.5 rounded-2xl p-4 sm:p-5">
+                <label className="block text-sm font-semibold tracking-tight text-foreground">
+                  Quick Add
+                </label>
+                <form
+                  onSubmit={handleQuickAdd}
+                  className="glass-input flex items-center gap-1.5 rounded-2xl border border-glass-edge bg-background/60 p-1.5"
                 >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300 dark:text-cyan-600" />
-                  <span className="font-bold">
-                    {isPlanning ? "Planning..." : "Auto Plan"}
-                  </span>
-                </Button>
-              </div>
-            </div>
+                  <Input
+                    value={quickText}
+                    onChange={(e) => setQuickText(e.target.value)}
+                    placeholder="Add task directly (e.g. Meeting at 4pm)..."
+                    className="h-9 min-w-0 flex-1 border-none bg-transparent px-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+                  />
 
-            {/* Integrated Divider + Quick Direct Entry */}
-            <div className="space-y-2.5 border-t border-glass-edge/60 pt-4">
-              <label className="block text-xs font-semibold tracking-tight text-foreground">
-                Quick Add
-              </label>
-              <form
-                onSubmit={handleQuickAdd}
-                className="glass-input flex items-center gap-1.5 rounded-2xl border border-glass-edge p-1.5"
-              >
-                <Input
-                  value={quickText}
-                  onChange={(e) => setQuickText(e.target.value)}
-                  placeholder="Add task directly (e.g. Meeting at 4pm)..."
-                  className="h-9 min-w-0 flex-1 border-none bg-transparent px-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+                  <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="settings-trigger-btn h-8 shrink-0 gap-1.5 rounded-xl border border-border/50 bg-foreground/5 px-2.5 text-xs font-semibold text-foreground hover:bg-foreground/10"
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            quickPriority === "high"
+                              ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]"
+                              : quickPriority === "medium"
+                              ? "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]"
+                              : "bg-slate-400"
+                          }`}
+                        />
+                        <span className="capitalize">{quickPriority}</span>
+                        <ChevronDown className="h-3 w-3 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      sideOffset={8}
+                      className="settings-popover glass z-[80] w-36 rounded-2xl p-1.5"
+                    >
+                      <DropdownMenuLabel className="px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                        Priority
+                      </DropdownMenuLabel>
+                      <DropdownMenuItem
+                        onClick={() => setQuickPriority("high")}
+                        className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-rose-500" />
+                        <span>High</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setQuickPriority("medium")}
+                        className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-amber-900 dark:text-amber-300"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-amber-500" />
+                        <span>Medium</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setQuickPriority("low")}
+                        className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-slate-400" />
+                        <span>Low</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!quickText.trim()}
+                    className="btn-ink settings-trigger-btn h-8 w-8 shrink-0 rounded-xl p-0 text-primary-foreground disabled:opacity-50"
+                    aria-label="Add task"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </form>
+              </div>
+
+              {/* Auto Plan Section */}
+              <div className="glass-zone space-y-3 rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    Auto Plan
+                  </h2>
+                </div>
+
+                <Textarea
+                  value={rawPlanText}
+                  onChange={(e) => setRawPlanText(e.target.value)}
+                  placeholder="e.g. Do yoga at 6am, or go to the gym daily except Saturday and Sunday..."
+                  className="glass-input glass-scroll min-h-[140px] w-full resize-none rounded-2xl border-glass-edge bg-background/60 p-3.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary/50"
                 />
 
-                <DropdownMenu onOpenChange={(open) => handlePopupSound(open)}>
-                  <DropdownMenuTrigger asChild>
+                <div className="flex items-center justify-between gap-3">
+                  {rawPlanText.length > 0 ? (
                     <Button
-                      type="button"
                       variant="ghost"
                       size="sm"
-                      className="settings-trigger-btn h-8 shrink-0 gap-1.5 rounded-xl border border-border/50 bg-foreground/5 px-2.5 text-xs font-semibold text-foreground hover:bg-foreground/10"
+                      onClick={() => setRawPlanText("")}
+                      className="settings-trigger-btn h-8 text-xs text-muted-foreground hover:text-foreground"
                     >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          quickPriority === "high"
-                            ? "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]"
-                            : quickPriority === "medium"
-                            ? "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]"
-                            : "bg-slate-400"
-                        }`}
-                      />
-                      <span className="capitalize">{quickPriority}</span>
-                      <ChevronDown className="h-3 w-3 opacity-60" />
+                      Clear
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    sideOffset={8}
-                    className="settings-popover glass z-[80] w-36 rounded-2xl p-1.5"
+                  ) : (
+                    <div />
+                  )}
+
+                  <Button
+                    type="button"
+                    onClick={handleRunAutoPlan}
+                    disabled={isPlanning || !rawPlanText.trim()}
+                    className="btn-ink liquid-press settings-trigger-btn relative inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-4 text-xs font-bold text-primary-foreground shadow-md transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-55"
                   >
-                    <DropdownMenuLabel className="px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                      Priority
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem
-                      onClick={() => setQuickPriority("high")}
-                      className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300"
-                    >
-                      <span className="h-2 w-2 rounded-full bg-rose-500" />
-                      <span>High</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setQuickPriority("medium")}
-                      className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-amber-900 dark:text-amber-300"
-                    >
-                      <span className="h-2 w-2 rounded-full bg-amber-500" />
-                      <span>Medium</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setQuickPriority("low")}
-                      className="settings-trigger-btn flex items-center gap-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300"
-                    >
-                      <span className="h-2 w-2 rounded-full bg-slate-400" />
-                      <span>Low</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={!quickText.trim()}
-                  className="btn-ink settings-trigger-btn h-8 w-8 shrink-0 rounded-xl p-0 text-primary-foreground disabled:opacity-50"
-                  aria-label="Add task"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </form>
-            </div>
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300 dark:text-cyan-600" />
+                    <span className="font-bold">
+                      {isPlanning ? "Planning..." : "Auto Plan"}
+                    </span>
+                  </Button>
+                </div>
+              </div>
             </div>
 
-            {/* Right Pane (7 cols): Unified Task & Habit Matrix List */}
-            <div className="flex min-h-[340px] flex-col p-4 sm:p-6 md:col-span-7">
+            {/* Right Pane (7 cols md / 8 cols lg): Unified Task & Habit Matrix Board */}
+            <div className="glass-zone flex min-h-[380px] flex-col rounded-2xl p-4 sm:p-5 md:col-span-7 lg:col-span-8">
               <div className="flex items-center justify-between gap-2 pb-3.5">
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -1039,7 +1023,7 @@ export function TodoView() {
                 )}
               </div>
 
-              <div ref={taskStageRef} className="flex flex-1 flex-col divide-y divide-glass-edge/60 border-t border-glass-edge/60">
+              <div ref={taskStageRef} className="flex flex-1 flex-col gap-2">
                 {visibleTodos.length === 0 ? (
                   <div className="my-auto flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border/60 bg-foreground/5 text-muted-foreground">
@@ -1058,7 +1042,7 @@ export function TodoView() {
                     <div
                       key={item.id}
                       onClick={() => handleToggle(item.id)}
-                      className={`group relative flex cursor-pointer flex-col gap-3 px-1.5 py-3.5 transition-colors hover:bg-foreground/[0.025] sm:flex-row sm:items-center sm:justify-between ${
+                      className={`glass-well group relative flex cursor-pointer flex-col gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-glass/70 sm:flex-row sm:items-center sm:justify-between ${
                         item.completed ? "opacity-65" : "opacity-100"
                       }`}
                     >

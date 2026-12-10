@@ -50,11 +50,11 @@ export function TrackDailyTab({
     snapshot.dailyRows[snapshot.dailyRows.length - 1]?.balanceLeft ?? snapshot.savingsLeft;
 
   return (
-    <div className="divide-y divide-glass-edge/60">
+    <div className="space-y-4 sm:space-y-5">
       {/* Header Summary & Filter */}
       <div
         style={{ "--box-delay": "0ms" } as CSSProperties}
-        className="plain-stage flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+        className="plain-stage glass-zone flex flex-col justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:px-6"
       >
         <h2 className="flex items-center gap-2 text-base font-medium text-foreground">
           <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -86,7 +86,7 @@ export function TrackDailyTab({
       {/* Daily Spend & Balance Trajectory Chart */}
       <div
         style={{ "--box-delay": "50ms" } as CSSProperties}
-        className="plain-stage py-5"
+        className="plain-stage glass-zone rounded-2xl p-5 sm:p-6"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-foreground">Daily Spend &amp; Remaining Balance</span>
@@ -128,7 +128,7 @@ export function TrackDailyTab({
       {/* Daily Ledger Table */}
       <div
         style={{ "--box-delay": "100ms" } as CSSProperties}
-        className="plain-stage py-4"
+        className="plain-stage glass-zone rounded-2xl p-5 sm:p-6"
       >
         <div className="glass-scroll overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">

@@ -143,10 +143,10 @@ export function TrackExpensesTab({
   return (
     <div
       style={{ "--box-delay": "0ms" } as CSSProperties}
-      className="divide-y divide-glass-edge overflow-hidden"
+      className="glass-zone overflow-hidden rounded-2xl"
     >
       {/* Top Action & Search Strip */}
-      <div className="flex flex-col gap-3 border-b border-glass-edge p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         {/* Scope Toggle + Summary */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="inline-flex rounded-full border border-glass-edge bg-glass/60 p-1">
@@ -209,7 +209,7 @@ export function TrackExpensesTab({
       </div>
 
       {/* Balanced 4-Column Filter Bar */}
-      <div className="border-b border-glass-edge bg-glass/30 px-4 py-3 sm:px-5">
+      <div className="px-4 pb-3 sm:px-5">
         <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
           <div className="grid flex-1 grid-cols-2 gap-2.5 md:grid-cols-4">
             <Select value={categoryFilter} onValueChange={onCategoryFilterChange}>

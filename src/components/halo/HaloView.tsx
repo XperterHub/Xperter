@@ -277,10 +277,10 @@ export function HaloView() {
     >
       <div
         data-testid="halo-workspace-surface"
-        className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+        className="plain-stage mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 pb-6"
       >
           {/* 1. Unified Command Header Band */}
-          <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="glass-zone flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-3.5 sm:px-6">
             {/* Identity */}
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
@@ -294,8 +294,8 @@ export function HaloView() {
             </div>
 
             {/* Real Focus & Notes Triad */}
-            <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[380px]">
-              <div className="px-3">
+            <div className="grid w-full grid-cols-3 gap-2 text-center lg:max-w-[380px]">
+              <div className="glass-well rounded-xl px-2.5 py-2">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Focus Today
                 </span>
@@ -306,7 +306,7 @@ export function HaloView() {
                   {todayFocusMin}m
                 </strong>
               </div>
-              <div className="px-3">
+              <div className="glass-well rounded-xl px-2.5 py-2">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Sessions
                 </span>
@@ -317,7 +317,7 @@ export function HaloView() {
                   {haloState.sessions.length}
                 </strong>
               </div>
-              <div className="px-3">
+              <div className="glass-well rounded-xl px-2.5 py-2">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Notes
                 </span>
@@ -358,10 +358,10 @@ export function HaloView() {
           </div>
 
           {/* 2. Integrated 2-Pane Split: Focus Engine + Notes & Workspace Dock */}
-          <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-12">
             {/* Left Pane (5 cols): Focus Timer + Session Log */}
-            <div className="divide-y divide-glass-edge md:col-span-5">
-              <div ref={modeStageRef} className="space-y-4 p-5 sm:p-6">
+            <div className="space-y-4 sm:space-y-5 md:col-span-5">
+              <div ref={modeStageRef} className="glass-zone space-y-4 rounded-2xl p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Timer className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -507,7 +507,7 @@ export function HaloView() {
               </div>
 
               {/* Completed Focus Log Section */}
-              <div className="space-y-3 p-5 sm:p-6">
+              <div className="glass-zone space-y-3 rounded-2xl p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Completed Sessions
@@ -530,11 +530,11 @@ export function HaloView() {
                     No focus sessions logged yet.
                   </p>
                 ) : (
-                  <div className="glass-scroll max-h-48 divide-y divide-glass-edge/60 overflow-y-auto">
+                  <div className="glass-scroll max-h-48 space-y-1.5 overflow-y-auto">
                     {haloState.sessions.slice(0, 8).map((s) => (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                        className="glass-well flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
                           <span className="block truncate font-medium text-foreground">
@@ -558,8 +558,8 @@ export function HaloView() {
             </div>
 
             {/* Right Pane (7 cols): Persistent Quick Notes + Live Workspace Bar */}
-            <div className="flex flex-col justify-between divide-y divide-glass-edge md:col-span-7">
-              <div className="flex-1 space-y-4 p-5 sm:p-6">
+            <div className="flex flex-col justify-between gap-4 sm:gap-5 md:col-span-7">
+              <div className="glass-zone flex-1 space-y-4 rounded-2xl p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <StickyNote className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -595,7 +595,7 @@ export function HaloView() {
                   </div>
                 </div>
 
-                <form onSubmit={handleSaveNote} className="space-y-2.5 border-b border-glass-edge/60 pb-4">
+                <form onSubmit={handleSaveNote} className="space-y-2.5 pb-2">
                   <Input
                     value={noteTitle}
                     onChange={(e) => setNoteTitle(e.target.value)}
@@ -645,11 +645,11 @@ export function HaloView() {
                       : "No matching notes."}
                   </p>
                 ) : (
-                  <div className="divide-y divide-glass-edge/60">
+                  <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
                     {filteredNotes.map((note) => (
                       <div
                         key={note.id}
-                        className="flex flex-col justify-between gap-2 py-3 transition-colors hover:bg-foreground/[0.02]"
+                        className="glass-well flex flex-col justify-between gap-2 rounded-xl px-3.5 py-3 transition-colors hover:bg-glass/75"
                       >
                         <div className="space-y-1">
                           <div className="flex items-start justify-between gap-2">
@@ -718,11 +718,11 @@ export function HaloView() {
               </div>
 
               {/* Integrated Live Workspace Bar */}
-              <div className="p-4 sm:px-6">
-                <div className="grid grid-cols-2 divide-x divide-glass-edge text-xs sm:grid-cols-4">
+              <div className="glass-zone rounded-2xl p-3 sm:p-4">
+                <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
                   <Link
                     to="/app/page-2"
-                    className="flex items-center gap-2.5 px-2 py-2 transition-colors hover:bg-foreground/[0.03]"
+                    className="glass-well flex items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <CloudUpload className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     <div className="min-w-0">
@@ -735,7 +735,7 @@ export function HaloView() {
 
                   <Link
                     to="/app/page-3"
-                    className="flex items-center gap-2.5 px-2.5 py-2 transition-colors hover:bg-foreground/[0.03]"
+                    className="glass-well flex items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     <div className="min-w-0">
@@ -748,7 +748,7 @@ export function HaloView() {
 
                   <Link
                     to="/app/page-4"
-                    className="flex items-center gap-2.5 px-2.5 py-2 transition-colors hover:bg-foreground/[0.03]"
+                    className="glass-well flex items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <FolderLock className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
                     <div className="min-w-0">
@@ -761,7 +761,7 @@ export function HaloView() {
 
                   <Link
                     to="/app/page-5"
-                    className="flex items-center gap-2.5 px-2.5 py-2 transition-colors hover:bg-foreground/[0.03]"
+                    className="glass-well flex items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <TrendingUp className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
                     <div className="min-w-0">

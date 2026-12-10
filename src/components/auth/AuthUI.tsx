@@ -5,9 +5,9 @@ import { BrandIcon } from "@/components/BrandMark";
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center px-3.5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-12">
+    <main className="relative isolate flex min-h-dvh items-center justify-center px-3.5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-12">
       <SilkBackground />
-      <div className="plain-stage w-full max-w-[440px] px-2 py-4 sm:px-4">
+      <div className="plain-stage glass-zone relative z-10 w-full max-w-[450px] rounded-[1.75rem] p-6 sm:p-8">
         <div className="flex justify-center"><BrandIcon size={62} /></div>
         <h1 className="mt-5 text-center text-2xl font-normal text-foreground sm:mt-6 sm:text-[1.75rem]">{title}</h1>
         <p className="mt-1.5 text-center text-sm text-muted-foreground sm:text-[15px]">{subtitle}</p>

@@ -184,10 +184,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  html,
-  body {
+  html {
     overscroll-behavior-x: none;
     background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+  body {
+    overscroll-behavior-x: none;
+    background-color: transparent;
     color: var(--color-foreground);
   }
 
@@ -244,6 +248,34 @@
 }
 @utility bg-pearl {
   background: var(--gradient-pearl);
+}
+@utility glass-zone {
+  background:
+    radial-gradient(720px circle at 18% -12%, var(--glass-sheen), transparent 58%),
+    linear-gradient(
+      148deg,
+      color-mix(in oklab, var(--glass-strong) 84%, transparent),
+      color-mix(in oklab, var(--glass-body) 78%, transparent) 58%,
+      color-mix(in oklab, var(--glass-tint) 76%, transparent)
+    );
+  backdrop-filter: blur(var(--glass-blur, 30px)) saturate(175%) brightness(var(--glass-bright, 1.03));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 30px)) saturate(175%) brightness(var(--glass-bright, 1.03));
+  border: 1px solid color-mix(in oklab, var(--glass-border) 92%, transparent);
+  box-shadow:
+    inset 0 1.5px 0 var(--glass-inner-shine),
+    inset 0 0 22px var(--glass-inner-glow),
+    0 14px 36px -18px color-mix(in oklab, var(--glass-drop) 70%, transparent);
+}
+@utility glass-well {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--glass-strong) 92%, transparent),
+    color-mix(in oklab, var(--glass-body) 84%, transparent)
+  );
+  border: 1px solid color-mix(in oklab, var(--glass-border) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-inner-shine),
+    0 4px 12px -6px color-mix(in oklab, var(--glass-drop) 42%, transparent);
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px);} to { opacity: 1; transform: none; filter: none; } }

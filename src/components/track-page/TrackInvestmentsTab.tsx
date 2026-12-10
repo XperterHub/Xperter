@@ -29,13 +29,13 @@ export function TrackInvestmentsTab({
   const isMobile = useIsMobile();
 
   return (
-    <div className="divide-y divide-glass-edge">
-      {/* Unified 4-Column Divided KPI Band */}
+    <div className="space-y-4 sm:space-y-5">
+      {/* Unified 4-Column KPI Tiles */}
       <div
         style={{ "--box-delay": "0ms" } as CSSProperties}
-        className="grid grid-cols-2 divide-y divide-glass-edge lg:grid-cols-4 lg:divide-x lg:divide-y-0"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
-        <div className="p-4 sm:p-5">
+        <div className="glass-zone rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Monthly salary</span>
             <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -45,7 +45,7 @@ export function TrackInvestmentsTab({
           </p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="glass-zone rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Deducted this month</span>
             <PiggyBank className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function TrackInvestmentsTab({
           </p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="glass-zone rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">
               Salary after investments
@@ -73,7 +73,7 @@ export function TrackInvestmentsTab({
           </p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="glass-zone rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Active auto-payments</span>
             <Repeat className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -85,7 +85,7 @@ export function TrackInvestmentsTab({
       </div>
 
       {/* Investments List */}
-      <div className="p-4 sm:p-6">
+      <div className="glass-zone rounded-2xl p-5 sm:p-6">
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <h2 className="text-base font-medium text-foreground">
             Investments &amp; Auto-Pay Rules — {snapshot.monthLabel}

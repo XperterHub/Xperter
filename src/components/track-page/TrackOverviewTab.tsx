@@ -192,37 +192,37 @@ export function TrackOverviewTab({
   const ActiveGraphIcon = activeGraphMeta.icon;
 
   return (
-    <div className="divide-y divide-glass-edge">
+    <div className="space-y-3.5 sm:space-y-4">
       {/* Tier 1: Unified Executive Pulse + Company Claims Rail */}
-      <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
+      <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-12">
         {/* Left: Unified Spent & Remaining Financial Pulse Surface */}
-        <div className="flex flex-col justify-between p-4 sm:p-6 md:col-span-7 lg:col-span-8">
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-glass-edge">
+        <div className="glass-zone flex flex-col justify-between gap-3.5 rounded-2xl p-4 sm:p-5 md:col-span-7 lg:col-span-8">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             {/* Metric 1: Spent this month */}
-            <div className="flex flex-col justify-between gap-4 sm:pr-6">
+            <div className="glass-well flex flex-col justify-between gap-2.5 rounded-2xl p-3.5 sm:p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Spent this month
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-glass-edge bg-glass/70 text-foreground">
+                  <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </div>
 
               <div>
                 <p
                   data-testid="track-kpi-month-spent"
-                  className="text-3xl font-light tracking-[-0.04em] tabular-nums text-foreground sm:text-4xl"
+                  className="text-2xl font-light tracking-[-0.04em] tabular-nums text-foreground sm:text-3xl"
                 >
                   {formatCurrency(snapshot.monthSpent, currencySymbol)}
                 </p>
-                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
                   {snapshot.transactionCount} transaction
                   {snapshot.transactionCount === 1 ? "" : "s"}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 border-t border-glass-edge/80 pt-3 text-[11px]">
+              <div className="grid grid-cols-2 gap-3 pt-1 text-[11px]">
                 <div>
                   <span suppressHydrationWarning className="block text-muted-foreground">
                     Today ({snapshot.todayIso.slice(5)})
@@ -246,20 +246,20 @@ export function TrackOverviewTab({
             </div>
 
             {/* Metric 2: Remaining this month */}
-            <div className="flex flex-col justify-between gap-4 border-t border-glass-edge pt-5 sm:border-t-0 sm:pl-6 sm:pt-0">
+            <div className="glass-well flex flex-col justify-between gap-2.5 rounded-2xl p-3.5 sm:p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Remaining this month
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-                  <PiggyBank className="h-4 w-4" aria-hidden="true" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-glass-edge bg-glass/70 text-foreground">
+                  <PiggyBank className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </div>
 
               <div>
                 <p
                   data-testid="kpi-remaining-month"
-                  className={`text-3xl font-light tracking-[-0.04em] tabular-nums sm:text-4xl ${
+                  className={`text-2xl font-light tracking-[-0.04em] tabular-nums sm:text-3xl ${
                     remainingThisMonth < 0
                       ? "text-rose-600 dark:text-rose-400"
                       : "text-emerald-700 dark:text-emerald-300"
@@ -267,13 +267,13 @@ export function TrackOverviewTab({
                 >
                   {formatCurrency(remainingThisMonth, currencySymbol)}
                 </p>
-                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
                   Left from {formatCurrency(snapshot.availableAfterInvestments, currencySymbol)}{" "}
                   after investments
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 border-t border-glass-edge/80 pt-3 text-[11px]">
+              <div className="grid grid-cols-2 gap-3 pt-1 text-[11px]">
                 <div>
                   <span className="block text-muted-foreground">Monthly salary</span>
                   <span className="font-semibold tabular-nums text-foreground">
@@ -292,7 +292,7 @@ export function TrackOverviewTab({
 
           {/* Integrated Salary Allocation Bar */}
           {snapshot.salary > 0 && (
-            <div className="mt-5 space-y-1.5 border-t border-glass-edge pt-3.5">
+            <div className="space-y-1.5 pt-1">
               <div className="flex h-2 w-full overflow-hidden rounded-full bg-foreground/10">
                 <div
                   title={`Invested: ${formatCurrency(snapshot.actualAutoInvested, currencySymbol)}`}
@@ -331,9 +331,9 @@ export function TrackOverviewTab({
         </div>
 
         {/* Right: Company Claims Rail */}
-        <div className="flex flex-col justify-between p-4 sm:p-6 md:col-span-5 lg:col-span-4">
+        <div className="glass-zone flex flex-col justify-between gap-2.5 rounded-2xl p-4 sm:p-5 md:col-span-5 lg:col-span-4">
           <div>
-            <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-glass-edge bg-glass/70 text-foreground">
                   <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -351,8 +351,8 @@ export function TrackOverviewTab({
               </Button>
             </div>
 
-            <div className="divide-y divide-glass-edge/60 text-xs">
-              <div className="flex items-center justify-between py-2">
+            <div className="space-y-1 text-xs">
+              <div className="glass-well flex items-center justify-between rounded-xl px-3 py-1.5">
                 <span className="text-foreground">Marked as claim</span>
                 <span className="font-semibold tabular-nums">
                   {formatCurrency(snapshot.claims.markedAmount, currencySymbol)}{" "}
@@ -361,21 +361,21 @@ export function TrackOverviewTab({
                   </span>
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2">
+              <div className="glass-well flex items-center justify-between rounded-xl px-3 py-1.5">
                 <span className="text-amber-800 dark:text-amber-300">Applied</span>
                 <span className="font-medium tabular-nums">
                   {formatCurrency(snapshot.claims.appliedAmount, currencySymbol)}{" "}
                   <span className="text-muted-foreground">({snapshot.claims.appliedCount})</span>
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2">
+              <div className="glass-well flex items-center justify-between rounded-xl px-3 py-1.5">
                 <span className="text-emerald-700 dark:text-emerald-300">Approved</span>
                 <span className="font-medium tabular-nums">
                   {formatCurrency(snapshot.claims.approvedAmount, currencySymbol)}{" "}
                   <span className="text-muted-foreground">({snapshot.claims.approvedCount})</span>
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2">
+              <div className="glass-well flex items-center justify-between rounded-xl px-3 py-1.5">
                 <span className="text-rose-700 dark:text-rose-300">Rejected</span>
                 <span className="font-medium tabular-nums">
                   {formatCurrency(snapshot.claims.rejectedAmount, currencySymbol)}{" "}
@@ -385,18 +385,16 @@ export function TrackOverviewTab({
             </div>
           </div>
 
-          <div className="mt-3 border-t border-glass-edge/60 pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                Net after approved
-              </span>
-              <span
-                data-testid="claims-net-after-approved"
-                className="text-sm font-semibold tabular-nums text-foreground"
-              >
-                {formatCurrency(snapshot.claims.netAfterApprovedClaims, currencySymbol)}
-              </span>
-            </div>
+          <div className="glass-well flex items-center justify-between gap-2 rounded-xl px-3 py-2">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Net after approved
+            </span>
+            <span
+              data-testid="claims-net-after-approved"
+              className="text-sm font-semibold tabular-nums text-foreground"
+            >
+              {formatCurrency(snapshot.claims.netAfterApprovedClaims, currencySymbol)}
+            </span>
           </div>
         </div>
       </div>
@@ -404,9 +402,9 @@ export function TrackOverviewTab({
       {/* Tier 2: Full-Width Executive Graph Viewer with Unified Dropdown Switcher */}
       <div
         data-testid="track-graph-viewer"
-        className="p-4 sm:p-6"
+        className="glass-zone rounded-2xl p-4 sm:p-5"
       >
-        <div className="flex flex-col justify-between gap-3 border-b border-glass-edge pb-4 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-3 pb-3 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
               <ActiveGraphIcon className="h-4 w-4" aria-hidden="true" />
@@ -529,7 +527,7 @@ export function TrackOverviewTab({
                       />
                     </Suspense>
 
-                    <div className="flex flex-wrap items-center gap-2 border-t border-glass-edge pt-3">
+                    <div className="flex flex-wrap items-center gap-2 pt-3">
                       {activeCategoryChartData.map((cat) => (
                         <button
                           key={cat.fullName}
@@ -565,14 +563,14 @@ export function TrackOverviewTab({
                   />
                 </Suspense>
 
-                <div className="grid grid-cols-2 divide-y divide-glass-edge/60 border-t border-glass-edge pt-3.5 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
+                <div className="grid grid-cols-2 gap-2.5 pt-3.5 sm:grid-cols-3 lg:grid-cols-6">
                   {snapshot.paymentMethodBreakdown.map((pm) => {
                     const shareStr =
                       snapshot.monthSpent !== 0 ? formatPercent(pm.shareOfMonth, 0) : "0%";
                     return (
                       <div
                         key={pm.method}
-                        className="flex flex-col justify-between px-3 py-2 text-xs"
+                        className="glass-well flex flex-col justify-between rounded-xl px-3 py-2.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="truncate font-medium text-foreground">{pm.method}</span>

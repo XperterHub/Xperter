@@ -648,7 +648,7 @@ function VaultPage() {
       {!secondaryVerified ? (
         <div
           data-testid="vault-locked-surface"
-          className="plain-stage my-auto mx-auto flex w-full max-w-[25rem] flex-col items-center space-y-6 px-2 py-8 text-center sm:px-4"
+          className="plain-stage glass-zone my-auto mx-auto flex w-full max-w-[26rem] flex-col items-center space-y-6 rounded-[1.75rem] p-6 text-center sm:p-8"
         >
             {/* Brand + Status Header */}
             <div className="flex flex-col items-center space-y-3">
@@ -776,12 +776,12 @@ function VaultPage() {
         /* =================================================================== */
         <div
           data-testid="vault-workspace-surface"
-          className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+          className="plain-stage mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 pb-6"
         >
-            {/* 1. Command Header & Filter Dock */}
-            <div className="space-y-4 p-4 sm:p-6">
-              {/* Upper Row: Vault Brand + Integrated Triad + Utility Controls */}
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* 1. Unified Command Header & Filter Dock */}
+            <div className="glass-zone space-y-3.5 rounded-2xl px-4 py-3.5 sm:px-6">
+              {/* Upper Row: Vault Brand + Inline Stats + Utility Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 {/* Left: Identity & Status */}
                 <div className="flex min-w-0 items-center gap-3.5">
                   <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge text-emerald-500 shadow-sm">
@@ -807,36 +807,26 @@ function VaultPage() {
                   </div>
                 </div>
 
-                {/* Center: Integrated Vault Summary Triad */}
-                <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[380px]">
-                  <div className="px-3">
-                    <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                      Stored
-                    </span>
-                    <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                      {vaultDocs.length}
-                    </strong>
+                {/* Right: Inline Summary Chips + Utility Controls */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="hidden items-center gap-1.5 sm:flex">
+                    <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                      <span className="text-muted-foreground">Stored</span>
+                      <strong className="font-semibold text-foreground">{vaultDocs.length}</strong>
+                    </div>
+                    <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                      <span className="text-muted-foreground">Drive</span>
+                      <strong className="font-semibold text-emerald-700 dark:text-emerald-300">
+                        {vaultDocs.filter((d) => d.syncedToDrive).length}
+                      </strong>
+                    </div>
+                    <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                      <span className="text-muted-foreground">Local</span>
+                      <strong className="font-semibold text-foreground">
+                        {vaultDocs.filter((d) => !d.syncedToDrive).length}
+                      </strong>
+                    </div>
                   </div>
-                  <div className="px-3">
-                    <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                      Drive Sync
-                    </span>
-                    <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                      {vaultDocs.filter((d) => d.syncedToDrive).length}
-                    </strong>
-                  </div>
-                  <div className="px-3">
-                    <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                      Local
-                    </span>
-                    <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                      {vaultDocs.filter((d) => !d.syncedToDrive).length}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Right: Utility Controls */}
-                <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
                   <button
                     type="button"
                     onClick={() => setPersonalDetailsOpen(true)}
@@ -875,7 +865,7 @@ function VaultPage() {
               </div>
 
               {/* Integrated Bottom Dock: Sliding View/Add Switcher + Filter & Search */}
-              <div className="flex flex-col gap-3 border-t border-glass-edge/60 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap items-center gap-3">
                 {/* Sliding-Pill Mode Switcher */}
                 <div className="relative inline-grid grid-cols-2 items-center rounded-full border border-glass-edge bg-glass/50 p-1">
@@ -970,7 +960,7 @@ function VaultPage() {
             <div ref={vaultStageRef} className="flex flex-1 flex-col">
               {/* TAB 1: VIEW DOCUMENTS */}
               {activeTab === "view" && (
-                <div className="flex flex-1 flex-col justify-between gap-5 p-4 sm:p-6">
+                <div className="glass-zone flex flex-1 flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6">
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                       <div className="flex items-center gap-2">
@@ -992,9 +982,9 @@ function VaultPage() {
                       </button>
                     </div>
 
-                    {/* Saved Documents List OR Clean Empty State */}
+                    {/* Saved Documents Grid OR Clean Empty State */}
                     {filteredVaultDocs.length > 0 ? (
-                      <div className="divide-y divide-glass-edge/60 border-t border-glass-edge/60">
+                      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
                         {filteredVaultDocs.map((docItem) => {
                           const isImageThumb = Boolean(
                             docItem.mimeType?.startsWith("image/") &&
@@ -1012,7 +1002,7 @@ function VaultPage() {
                             <div
                               key={docItem.id}
                               data-testid={`vault-doc-card-${docItem.docKey}`}
-                              className="flex flex-col gap-3 px-1 py-3.5 transition-colors hover:bg-foreground/[0.025] sm:flex-row sm:items-center sm:justify-between"
+                              className="glass-well flex flex-col gap-3 rounded-xl px-3.5 py-3 transition-colors hover:bg-glass/75 sm:flex-row sm:items-center sm:justify-between"
                             >
                               <button
                                 type="button"
@@ -1100,7 +1090,7 @@ function VaultPage() {
                         })}
                       </div>
                     ) : (
-                      <div className="flex flex-col items-center justify-center space-y-4 border-t border-glass-edge/60 px-4 py-12 text-center">
+                      <div className="flex flex-col items-center justify-center space-y-4 px-4 py-12 text-center">
                         <div className="bg-pearl flex h-12 w-12 items-center justify-center rounded-2xl border border-glass-edge text-muted-foreground">
                           <FileText className="h-6 w-6" />
                         </div>
@@ -1126,7 +1116,7 @@ function VaultPage() {
 
                   {/* Integrated Quick-Add Strip */}
                   {unaddedStandardDefs.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-glass-edge/60 pt-4">
+                    <div className="glass-well flex flex-wrap items-center gap-2 rounded-2xl p-3.5">
                       <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Quick Add
                       </span>
@@ -1151,10 +1141,10 @@ function VaultPage() {
               {activeTab === "add" && (
                 <form
                   onSubmit={handleSaveNewDocument}
-                  className="grid flex-1 grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0"
+                  className="grid flex-1 grid-cols-1 gap-4 sm:gap-5 md:grid-cols-12"
                 >
                   {/* Left Pane (5 cols): Document Classification */}
-                  <div className="flex flex-col justify-between space-y-5 p-4 sm:p-6 md:col-span-5">
+                  <div className="glass-zone flex flex-col justify-between space-y-5 rounded-2xl p-5 sm:p-6 md:col-span-5">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
@@ -1207,14 +1197,14 @@ function VaultPage() {
                       )}
                     </div>
 
-                    <p className="border-t border-glass-edge/60 pt-3 text-[11px] text-muted-foreground">
+                    <p className="glass-well rounded-xl px-3.5 py-2.5 text-[11px] text-muted-foreground">
                       Stored privately and synced under{" "}
                       <span className="font-semibold text-foreground">{driveFolderName}/</span> when Drive is connected.
                     </p>
                   </div>
 
                   {/* Right Pane (7 cols): Identity Details & File Upload */}
-                  <div className="flex flex-col justify-between space-y-5 p-4 sm:p-6 md:col-span-7">
+                  <div className="glass-zone flex flex-col justify-between space-y-5 rounded-2xl p-5 sm:p-6 md:col-span-7">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">

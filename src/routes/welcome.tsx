@@ -225,16 +225,16 @@ function Welcome() {
   return (
     <main
       data-testid="account-page-root"
-      className="glass-scroll relative min-h-dvh w-full overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10 text-foreground"
+      className="glass-scroll relative isolate min-h-dvh w-full overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10 text-foreground"
     >
       <SilkBackground />
 
       <div
         data-testid="account-workspace-surface"
-        className="plain-stage flex w-full flex-col divide-y divide-glass-edge/60 pb-6"
+        className="plain-stage relative z-10 mx-auto flex w-full max-w-[1440px] flex-col gap-4 pb-6"
       >
           {/* 1. Unified Command Header Band */}
-          <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="glass-zone flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-3.5 sm:px-6">
             {/* Left: Identity & Active Email */}
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
@@ -256,8 +256,8 @@ function Welcome() {
             </div>
 
             {/* Center: Integrated Stat Triad */}
-            <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[400px]">
-              <div className="px-3">
+            <div className="grid w-full grid-cols-3 gap-2 text-center lg:max-w-[400px]">
+              <div className="glass-well rounded-xl px-2.5 py-2">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Salary
                 </span>
@@ -268,7 +268,7 @@ function Welcome() {
                   )}
                 </strong>
               </div>
-              <div className="px-3">
+              <div className="glass-well rounded-xl px-2.5 py-2">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Vault Docs
                 </span>
@@ -276,7 +276,7 @@ function Welcome() {
                   {vaultDocsCount}
                 </strong>
               </div>
-              <div className="px-3">
+              <div className="glass-well rounded-xl px-2.5 py-2">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Tasks
                 </span>
@@ -307,21 +307,21 @@ function Welcome() {
           </div>
 
           {/* 2. Integrated Two-Pane Account Workspace */}
-          <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-12">
             {/* Left Pane (6 cols tablet / 5 cols desktop): Identity + Connected Pages */}
-            <div className="divide-y divide-glass-edge md:col-span-6 lg:col-span-5">
-              <div className="p-5 sm:p-6">
+            <div className="space-y-4 sm:space-y-5 md:col-span-6 lg:col-span-5">
+              <div className="glass-zone rounded-2xl p-5 sm:p-6">
                 <ProfileCard seamless />
               </div>
 
-              <div className="p-5 sm:p-6">
-                <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="glass-zone rounded-2xl p-5 sm:p-6">
+                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Connected Pages
                 </h2>
-                <div className="divide-y divide-glass-edge/60 text-xs">
+                <div className="space-y-2 text-xs">
                   <Link
                     to="/app/page-2"
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                    className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <CloudUpload className="h-4 w-4 shrink-0 text-primary" />
@@ -334,7 +334,7 @@ function Welcome() {
 
                   <Link
                     to="/app/page-3"
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                    className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
@@ -347,7 +347,7 @@ function Welcome() {
 
                   <Link
                     to="/app/page-4"
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                    className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <FolderLock className="h-4 w-4 shrink-0 text-amber-500" />
@@ -360,7 +360,7 @@ function Welcome() {
 
                   <Link
                     to="/app/page-5"
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                    className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <TrendingUp className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -373,7 +373,7 @@ function Welcome() {
 
                   <Link
                     to="/app/page-6"
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                    className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-glass/75"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Sparkles className="h-4 w-4 shrink-0 text-primary" />
@@ -388,8 +388,8 @@ function Welcome() {
             </div>
 
             {/* Right Pane (6 cols tablet / 7 cols desktop): Personal Details + Finance Settings */}
-            <div className="divide-y divide-glass-edge md:col-span-6 lg:col-span-7">
-              <div className="p-5 sm:p-6">
+            <div className="space-y-4 sm:space-y-5 md:col-span-6 lg:col-span-7">
+              <div className="glass-zone rounded-2xl p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <UserRound className="h-4 w-4 text-primary" aria-hidden="true" />

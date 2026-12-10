@@ -455,10 +455,10 @@ function CloudupPage() {
     >
       <div
         data-testid="cloudup-workspace-surface"
-        className="plain-stage flex w-full flex-1 flex-col divide-y divide-glass-edge/60 pb-6"
+        className="plain-stage mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 pb-6"
       >
-          {/* 1. Command Header Band */}
-          <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          {/* 1. Unified Command Header */}
+          <div className="glass-zone flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-3.5 sm:px-6">
             {/* Left: Brand Tile + Title + Logged-in Gmail directly beneath */}
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
@@ -496,36 +496,25 @@ function CloudupPage() {
               </div>
             </div>
 
-            {/* Center: Integrated Stat Triad */}
-            <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[380px]">
-              <div className="px-3">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Tracked
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                  {cloudFiles.length}
-                </strong>
+            {/* Right: Compact Live Stat Chips + Primary Sync & Rename */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <div className="hidden items-center gap-2 sm:flex">
+                <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                  <span className="text-muted-foreground">Tracked</span>
+                  <strong className="font-semibold text-foreground">{cloudFiles.length}</strong>
+                </div>
+                <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                  <span className="text-muted-foreground">Queued</span>
+                  <strong className="font-semibold text-foreground">{stagedFiles.length}</strong>
+                </div>
+                <div className="glass-well flex items-center gap-1.5 rounded-full px-3 py-1 text-xs tabular-nums">
+                  <span className="text-muted-foreground">Used</span>
+                  <strong className="font-semibold text-foreground">
+                    {driveConnected && quotaDisplay ? quotaDisplay.usedValue : "Local"}
+                  </strong>
+                </div>
               </div>
-              <div className="px-3">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Queued
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                  {stagedFiles.length}
-                </strong>
-              </div>
-              <div className="px-3">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Used Space
-                </span>
-                <strong className="mt-0.5 block truncate text-sm font-semibold tabular-nums text-foreground">
-                  {driveConnected && quotaDisplay ? quotaDisplay.usedValue : "Local"}
-                </strong>
-              </div>
-            </div>
 
-            {/* Right: Primary Sync / Connected + Rename */}
-            <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
               <div ref={syncPillWrapRef} className="inline-flex">
                 {!driveConnected ? (
                   <button
@@ -584,11 +573,13 @@ function CloudupPage() {
             </div>
           </div>
 
-          {/* 2. Integrated Split Workspace: Storage Quota + Upload Studio */}
-          <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
-            {/* Left Pane (5 cols): Google Drive Storage Quota */}
-            <div className="flex flex-col justify-between gap-5 p-4 sm:p-6 md:col-span-5">
-              <div className="space-y-5">
+          {/* 2. Asymmetric 12-Col Drive Workbench: Action/Quota Rail + Main File Library */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            {/* Left Sidebar Rail (5 cols md / 4 cols lg): Upload Dropzone + Storage Quota */}
+            <div className="space-y-4 md:col-span-5 lg:col-span-4">
+              {/* Storage Quota */}
+              <div className="glass-zone flex flex-col justify-between gap-4 rounded-2xl p-4 sm:p-5">
+              <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <Database className="h-4 w-4 text-primary" />
@@ -625,84 +616,73 @@ function CloudupPage() {
                 </div>
 
                 {driveConnected && quotaDisplay && storageQuota ? (
-                  <div className="grid grid-cols-3 divide-x divide-glass-edge/60 border-y border-glass-edge/60 py-3.5 text-center">
-                    <div className="space-y-0.5 px-2">
-                      <p className="text-[11px] font-medium text-muted-foreground">Used</p>
-                      <p className="text-sm font-semibold tracking-tight tabular-nums text-foreground sm:text-base">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="glass-well space-y-0.5 rounded-xl px-2 py-2.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Used</p>
+                      <p className="text-xs font-semibold tracking-tight tabular-nums text-foreground sm:text-sm">
                         {quotaDisplay.usedValue}
                       </p>
-                      <p className="truncate text-[10px] tabular-nums text-muted-foreground">
-                        Drive: {quotaDisplay.inDriveValue}
-                      </p>
                     </div>
 
-                    <div className="space-y-0.5 px-2">
-                      <p className="text-[11px] font-medium text-muted-foreground">Available</p>
-                      <p className="text-sm font-semibold tracking-tight tabular-nums text-foreground sm:text-base">
+                    <div className="glass-well space-y-0.5 rounded-xl px-2 py-2.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Available</p>
+                      <p className="text-xs font-semibold tracking-tight tabular-nums text-foreground sm:text-sm">
                         {quotaDisplay.freeValue}
                       </p>
-                      <p className="truncate text-[10px] tabular-nums text-muted-foreground">
-                        {storageQuota.isUnlimited ? "Unlimited" : `of ${quotaDisplay.totalValue}`}
-                      </p>
                     </div>
 
-                    <div className="space-y-0.5 px-2">
-                      <p className="text-[11px] font-medium text-muted-foreground">Usage</p>
-                      <p className="text-sm font-semibold tracking-tight tabular-nums text-foreground sm:text-base">
+                    <div className="glass-well space-y-0.5 rounded-xl px-2 py-2.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Usage</p>
+                      <p className="text-xs font-semibold tracking-tight tabular-nums text-foreground sm:text-sm">
                         {quotaDisplay.pctLabel}
-                      </p>
-                      <p className="truncate text-[10px] tabular-nums text-muted-foreground">
-                        {storageQuota.usageInDriveTrashBytes > 0
-                          ? `Trash: ${quotaDisplay.trashValue}`
-                          : "Trash: 0 MB"}
                       </p>
                     </div>
                   </div>
                 ) : driveConnected && quotaLoading ? (
-                  <div className="grid grid-cols-3 divide-x divide-glass-edge/60 border-y border-glass-edge/60 py-3.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {[0, 1, 2].map((skeletonIdx) => (
-                      <div key={skeletonIdx} className="animate-pulse space-y-2 px-3">
-                        <div className="mx-auto h-2.5 w-12 rounded-full bg-foreground/10" />
-                        <div className="mx-auto h-5 w-16 rounded-full bg-foreground/15" />
+                      <div key={skeletonIdx} className="glass-well animate-pulse space-y-2 rounded-xl px-2.5 py-3">
+                        <div className="mx-auto h-2.5 w-10 rounded-full bg-foreground/10" />
+                        <div className="mx-auto h-4 w-14 rounded-full bg-foreground/15" />
                       </div>
                     ))}
                   </div>
                 ) : driveConnected && quotaError ? (
-                  <div className="flex items-center justify-between gap-3 border-y border-glass-edge/60 py-3 text-xs">
+                  <div className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs">
                     <span className="text-muted-foreground">{quotaError}</span>
                     <button
                       type="button"
                       onClick={() => void loadRealDriveQuota()}
-                      className="glass liquid-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-glass-edge px-3.5 font-medium text-foreground"
+                      className="glass liquid-press inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-glass-edge px-3 font-medium text-foreground"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" />
+                      <RefreshCw className="h-3 w-3" />
                       <span>Retry</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 divide-x divide-glass-edge/60 border-y border-glass-edge/60 py-3.5 text-center">
-                    <div className="space-y-0.5 px-2">
-                      <p className="text-[11px] font-medium text-muted-foreground">Used</p>
-                      <p className="text-sm font-semibold tracking-tight tabular-nums text-foreground sm:text-base">—</p>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="glass-well space-y-0.5 rounded-xl px-2 py-2.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Used</p>
+                      <p className="text-xs font-semibold tracking-tight tabular-nums text-foreground">—</p>
                     </div>
-                    <div className="space-y-0.5 px-2">
-                      <p className="text-[11px] font-medium text-muted-foreground">Available</p>
-                      <p className="text-sm font-semibold tracking-tight tabular-nums text-foreground sm:text-base">—</p>
+                    <div className="glass-well space-y-0.5 rounded-xl px-2 py-2.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Available</p>
+                      <p className="text-xs font-semibold tracking-tight tabular-nums text-foreground">—</p>
                     </div>
-                    <div className="space-y-0.5 px-2">
-                      <p className="text-[11px] font-medium text-muted-foreground">Usage</p>
-                      <p className="text-sm font-semibold tracking-tight tabular-nums text-foreground sm:text-base">—</p>
+                    <div className="glass-well space-y-0.5 rounded-xl px-2 py-2.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Usage</p>
+                      <p className="text-xs font-semibold tracking-tight tabular-nums text-foreground">—</p>
                     </div>
                   </div>
                 )}
 
                 {/* Capacity Progress Meter */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-medium text-muted-foreground">Capacity Usage</span>
                     <span className="font-semibold tabular-nums text-foreground">
                       {driveConnected && quotaDisplay
-                        ? `${quotaDisplay.usedValue} of ${quotaDisplay.totalValue} (${quotaDisplay.pctLabel})`
+                        ? `${quotaDisplay.usedValue} / ${quotaDisplay.totalValue}`
                         : "—"}
                     </span>
                   </div>
@@ -721,7 +701,7 @@ function CloudupPage() {
               </div>
 
               {/* Footer with Drive Root & Sync Status */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-glass-edge/60 pt-3.5 text-xs text-muted-foreground">
+              <div className="glass-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs text-muted-foreground">
                 <div className="flex min-w-0 items-center gap-2">
                   <FolderOpen className="h-3.5 w-3.5 shrink-0 text-primary" />
                   <span className="font-medium">Drive Root:</span>
@@ -741,13 +721,13 @@ function CloudupPage() {
                       }`}
                     />
                   </span>
-                  <span>{driveConnected ? "Sync Active" : "Offline"}</span>
+                  <span>{driveConnected ? "Active" : "Offline"}</span>
                 </span>
               </div>
-            </div>
+              </div>
 
-            {/* Right Pane (7 cols): Upload Drop Surface & Queue */}
-            <div className="flex flex-col justify-between gap-4 p-4 sm:p-6 md:col-span-7">
+              {/* Upload Drop Surface & Queue */}
+              <div className="glass-zone flex flex-col justify-between gap-3.5 rounded-2xl p-4 sm:p-5">
               <input
                 ref={inlineFileInputRef}
                 type="file"
@@ -778,24 +758,24 @@ function CloudupPage() {
                     inlineFileInputRef.current?.click();
                   }
                 }}
-                className={`group flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:p-8 ${
+                className={`group flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed p-5 text-center transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
                   isDraggingFile
                     ? "border-primary bg-primary/10"
-                    : "border-glass-edge/80 hover:border-primary/50 hover:bg-foreground/[0.025]"
+                    : "border-glass-edge/90 bg-glass/25 hover:border-primary/50 hover:bg-glass/45"
                 }`}
               >
-                <div className="bg-pearl mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-glass-edge shadow-sm transition-transform duration-300 group-hover:scale-105">
-                  <CloudUpload className="h-6 w-6 text-primary" />
+                <div className="bg-pearl mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border border-glass-edge shadow-sm transition-transform duration-300 group-hover:scale-105">
+                  <CloudUpload className="h-5 w-5 text-primary" />
                 </div>
 
-                <h3 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
-                  Drag &amp; Drop Files Anywhere to Upload
+                <h3 className="text-xs font-semibold tracking-tight text-foreground sm:text-sm">
+                  Drag &amp; Drop Files Anywhere
                 </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Unlimited file size · All formats supported
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Unlimited file size · All formats
                 </p>
 
-                <span className="btn-ink liquid-press mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-semibold shadow-sm">
+                <span className="btn-ink liquid-press mt-3 inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-sm">
                   <Upload className="h-3.5 w-3.5" />
                   <span>Browse Files</span>
                 </span>
@@ -804,12 +784,12 @@ function CloudupPage() {
               {stagedFiles.length > 0 && (
                 <div
                   ref={queueCardRef}
-                  className="space-y-3 border-t border-glass-edge/60 pt-4"
+                  className="glass-well space-y-3 rounded-2xl p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      <h3 className="text-xs font-semibold text-foreground tabular-nums sm:text-sm">
+                    <div className="flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      <h3 className="text-xs font-semibold text-foreground tabular-nums">
                         Upload Queue ({stagedFiles.length} file{stagedFiles.length > 1 ? "s" : ""})
                       </h3>
                     </div>
@@ -817,25 +797,25 @@ function CloudupPage() {
                       <button
                         type="button"
                         onClick={() => setStagedFiles([])}
-                        className="text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                        className="text-[11px] text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
                       >
-                        Clear Queue
+                        Clear
                       </button>
                       <button
                         type="button"
                         disabled={uploadingCloudFile}
                         onClick={() => executeUploadProcess(stagedFiles)}
-                        className="btn-ink liquid-press flex h-8 items-center gap-1.5 rounded-full px-4 text-xs font-semibold tabular-nums shadow-sm cursor-pointer"
+                        className="btn-ink liquid-press flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold tabular-nums shadow-sm cursor-pointer"
                       >
                         {uploadingCloudFile ? (
                           <>
-                            <RefreshCw className="h-3.5 w-3.5 sync-orbit-active" />
-                            <span>Uploading ({cloudUploadProgress}%)</span>
+                            <RefreshCw className="h-3 w-3 sync-orbit-active" />
+                            <span>{cloudUploadProgress}%</span>
                           </>
                         ) : (
                           <>
-                            <Upload className="h-3.5 w-3.5" />
-                            <span>Upload All to Drive</span>
+                            <Upload className="h-3 w-3" />
+                            <span>Upload All</span>
                           </>
                         )}
                       </button>
@@ -844,10 +824,6 @@ function CloudupPage() {
 
                   {uploadingCloudFile && (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-medium">
-                        <span className="text-primary">Syncing to Google Drive…</span>
-                        <span className="font-semibold tabular-nums text-primary">{cloudUploadProgress}%</span>
-                      </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-primary to-cyan-400 transition-all duration-300"
@@ -857,65 +833,56 @@ function CloudupPage() {
                     </div>
                   )}
 
-                  <div className="glass-scroll max-h-44 divide-y divide-glass-edge/60 overflow-y-auto">
+                  <div className="glass-scroll max-h-40 space-y-1 overflow-y-auto">
                     {stagedFiles.map((file, idx) => {
                       const classification = classifyFile(file.name);
                       return (
                         <div
                           key={`${file.name}_${idx}`}
-                          className="flex items-center justify-between gap-3 py-2 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-xs transition-colors hover:bg-glass/50"
                         >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <Cloud className="h-4 w-4 shrink-0 text-primary" />
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Cloud className="h-3.5 w-3.5 shrink-0 text-primary" />
                             <div className="min-w-0">
                               <p className="truncate font-medium text-foreground">{file.name}</p>
-                              <p className="truncate text-[11px] tabular-nums text-muted-foreground">
-                                {formatFileSize(file.size)} ·{" "}
-                                <span className="font-medium text-foreground/85">
-                                  {cloudFolderName}/{classification.category}
-                                  {classification.documentSubfolder ? `/${classification.documentSubfolder}` : ""}
-                                </span>
+                              <p className="truncate text-[10px] tabular-nums text-muted-foreground">
+                                {formatFileSize(file.size)} · {classification.category}
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
-                            <span className="text-[11px] font-medium text-muted-foreground">
-                              {classification.category}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveStagedFile(idx)}
-                              aria-label={`Remove ${file.name}`}
-                              className="rounded-full p-1 text-muted-foreground transition-colors hover:text-destructive cursor-pointer"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveStagedFile(idx)}
+                            aria-label={`Remove ${file.name}`}
+                            className="rounded-full p-1 text-muted-foreground transition-colors hover:text-destructive cursor-pointer"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
                         </div>
                       );
                     })}
                   </div>
                 </div>
               )}
+              </div>
             </div>
-          </div>
 
-          {/* 3. Integrated Tracked Uploads Ledger */}
-          <div className="p-4 sm:p-6">
+          {/* Right Main Stage (7 cols md / 8 cols lg): Tracked Uploads Library Grid */}
+          <div className="glass-zone flex min-h-[380px] flex-col rounded-2xl p-4 sm:p-5 md:col-span-7 lg:col-span-8">
             <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
                   Tracked Files
                 </h2>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                <span className="glass-well rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
                   {cloudFiles.length} total
                 </span>
               </div>
 
               {cloudFiles.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex flex-wrap items-center gap-1 rounded-full border border-glass-edge bg-glass/45 p-1">
+                  <div className="flex flex-wrap items-center gap-1 rounded-full border border-glass-edge bg-glass/55 p-1">
                     <button
                       type="button"
                       onClick={() => setTrackedCategoryFilter("all")}
@@ -943,7 +910,7 @@ function CloudupPage() {
                     ))}
                   </div>
 
-                  <div className="glass-input flex h-8 w-full items-center gap-2 rounded-full border border-glass-edge px-3 sm:w-52">
+                  <div className="glass-input flex h-8 w-full items-center gap-2 rounded-full border border-glass-edge px-3 sm:w-48">
                     <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <input
                       type="text"
@@ -958,16 +925,18 @@ function CloudupPage() {
               )}
             </div>
 
-            <div ref={trackedStageRef} className="border-t border-glass-edge/60">
+            <div ref={trackedStageRef} className="flex flex-1 flex-col">
               {filteredCloudFiles.length > 0 ? (
-                <div className="divide-y divide-glass-edge/60">
+                <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
                   {filteredCloudFiles.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 px-1 py-3 transition-colors hover:bg-foreground/[0.025]"
+                      className="glass-well flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 transition-all hover:bg-glass-strong/80"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <FileText className="h-4 w-4 shrink-0 text-primary" />
+                        <div className="bg-pearl flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-glass-edge text-primary">
+                          <FileText className="h-4 w-4" />
+                        </div>
                         <div className="min-w-0">
                           <p className="truncate text-xs font-semibold text-foreground sm:text-sm">
                             {item.name}
@@ -978,7 +947,7 @@ function CloudupPage() {
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <span
                           className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                             item.syncedToDrive
@@ -1016,20 +985,24 @@ function CloudupPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <p className="text-xs font-medium text-foreground">
+                <div className="my-auto flex flex-col items-center justify-center py-12 text-center">
+                  <div className="bg-pearl mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-glass-edge text-muted-foreground">
+                    <FileText className="h-5 w-5 opacity-70" />
+                  </div>
+                  <p className="text-xs font-medium text-foreground sm:text-sm">
                     {cloudFiles.length === 0
                       ? "No files tracked yet"
                       : "No tracked files match your filter"}
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {cloudFiles.length === 0
-                      ? "Drop or browse files above to automatically sort and track uploads"
+                      ? "Drop or browse files to automatically sort and track uploads"
                       : "Try clearing the search query or switching category"}
                   </p>
                 </div>
               )}
             </div>
+          </div>
           </div>
       </div>
 

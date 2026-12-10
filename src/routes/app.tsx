@@ -88,7 +88,7 @@ export function AppShell() {
   const showProgress = isRouterLoading || isTransitioning;
 
   return (
-    <div className="h-dvh pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-foreground sm:p-3 md:p-4">
+    <div className="relative isolate h-dvh pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-foreground sm:p-3 md:p-4">
       {showProgress && (
         <div
           role="progressbar"
@@ -151,7 +151,7 @@ export function AppShell() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-      <main className="h-full min-w-0">
+      <main className="relative z-10 h-full min-w-0">
         <div key={path} className="animate-liquid h-full">
           <Outlet />
         </div>

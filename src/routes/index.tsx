@@ -58,7 +58,7 @@ function Landing() {
   }, []);
 
   return (
-    <div ref={rootRef} className="min-h-dvh overflow-hidden text-foreground">
+    <div ref={rootRef} className="relative isolate min-h-dvh overflow-hidden text-foreground">
       <SilkBackground />
 
       {/* Top Navigation Bar — Combined Nav Pill */}
