@@ -778,112 +778,111 @@ function VaultPage() {
         /* =================================================================== */
         /* UNLOCKED VIEW: UNIFIED BENTO VAULT COMMAND HEADER & STAGE           */
         /* =================================================================== */
-        <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
-          {/* Unified Vault Command Header & Control Dock */}
+        <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col pb-6">
+          {/* UNIFIED LIQUID GLASS DOCUMENT VAULT SHELL */}
           <GlassCard
             variant="panel"
             padding="none"
-            className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
+            className="frost-panel box-lens-open flex flex-1 flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
           >
-            {/* Upper Row: Vault Brand + Summary Triad + Utility Controls */}
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              {/* Left: Identity & Status */}
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge text-emerald-500 shadow-sm">
-                  <Unlock className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                      Document Vault
-                    </h1>
-                    <span
-                      data-testid="vault-lock-status-badge"
-                      className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
-                    >
-                      Unlocked
-                    </span>
-                    {driveConnected && (
-                      <span className="hidden rounded-full border border-glass-edge bg-glass px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-flex">
-                        {driveFolderName}/
-                      </span>
-                    )}
+            {/* 1. Command Header & Filter Dock */}
+            <div className="space-y-4 p-4 sm:p-6">
+              {/* Upper Row: Vault Brand + Integrated Triad + Utility Controls */}
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                {/* Left: Identity & Status */}
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge text-emerald-500 shadow-sm">
+                    <Unlock className="h-5 w-5" />
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    Encrypted workspace for government IDs &amp; private documents
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                        Document Vault
+                      </h1>
+                      <span
+                        data-testid="vault-lock-status-badge"
+                        className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
+                      >
+                        Unlocked
+                      </span>
+                      {driveConnected && (
+                        <span className="hidden rounded-full border border-glass-edge bg-glass px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-flex">
+                          {driveFolderName}/
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Center: Integrated Vault Summary Triad */}
+                <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[380px]">
+                  <div className="px-3">
+                    <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Stored
+                    </span>
+                    <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
+                      {vaultDocs.length}
+                    </strong>
+                  </div>
+                  <div className="px-3">
+                    <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Drive Sync
+                    </span>
+                    <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                      {vaultDocs.filter((d) => d.syncedToDrive).length}
+                    </strong>
+                  </div>
+                  <div className="px-3">
+                    <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Local
+                    </span>
+                    <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
+                      {vaultDocs.filter((d) => !d.syncedToDrive).length}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Right: Utility Controls */}
+                <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
+                  <button
+                    type="button"
+                    onClick={() => setPersonalDetailsOpen(true)}
+                    title="Personal Info"
+                    className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
+                  >
+                    <UserRound className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Info</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChangingVaultPass(true);
+                      setSetupPassInput("");
+                      setSetupPassConfirm("");
+                    }}
+                    title="Change Password"
+                    className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Password</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleLockVault}
+                    data-testid="lock-vault-btn"
+                    title="Lock Vault"
+                    className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Lock</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Center: Divided Vault Summary Triad */}
-              <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[420px]">
-                <div className="px-3">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Stored
-                  </span>
-                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                    {vaultDocs.length}
-                  </strong>
-                </div>
-                <div className="px-3">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Drive Sync
-                  </span>
-                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                    {vaultDocs.filter((d) => d.syncedToDrive).length}
-                  </strong>
-                </div>
-                <div className="px-3">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Local
-                  </span>
-                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                    {vaultDocs.filter((d) => !d.syncedToDrive).length}
-                  </strong>
-                </div>
-              </div>
-
-              {/* Right: Utility Controls */}
-              <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
-                <button
-                  type="button"
-                  onClick={() => setPersonalDetailsOpen(true)}
-                  title="Personal Info"
-                  className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
-                >
-                  <UserRound className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>Info</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChangingVaultPass(true);
-                    setSetupPassInput("");
-                    setSetupPassConfirm("");
-                  }}
-                  title="Change Password"
-                  className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
-                >
-                  <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>Password</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleLockVault}
-                  data-testid="lock-vault-btn"
-                  title="Lock Vault"
-                  className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
-                >
-                  <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>Lock</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Integrated Bottom Dock: Sliding View/Add Switcher + Filter & Search */}
-            <div className="mt-4 flex flex-col gap-3 border-t border-glass-edge pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+              {/* Integrated Bottom Dock: Sliding View/Add Switcher + Filter & Search */}
+              <div className="flex flex-col gap-3 border-t border-glass-edge/60 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap items-center gap-3">
                 {/* Sliding-Pill Mode Switcher */}
                 <div className="relative inline-grid grid-cols-2 items-center rounded-full border border-glass-edge bg-glass/50 p-1">
@@ -971,304 +970,267 @@ function VaultPage() {
                   {driveConnected ? `Sync target: ${driveFolderName}/` : "Encrypted Local Vault"}
                 </span>
               )}
+              </div>
             </div>
-          </GlassCard>
 
-          {/* Animated Vault Stage */}
-          <div ref={vaultStageRef} className="flex flex-1 flex-col gap-5">
-            {/* ================================================================= */}
-            {/* TAB 1: VIEW DOCUMENTS                                             */}
-            {/* ================================================================= */}
-            {activeTab === "view" && (
-              <GlassCard
-                variant="panel"
-                padding="none"
-                style={{ "--box-delay": "50ms" } as CSSProperties}
-                className="frost-panel box-lens-open flex flex-1 flex-col justify-between gap-5 border border-glass-edge p-5"
-              >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-glass-edge/60 pb-3.5">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                        Stored Documents
-                      </h2>
-                      <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                        {filteredVaultDocs.length} shown
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("add")}
-                      className="glass liquid-press settings-trigger-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add Document</span>
-                    </button>
-                  </div>
-
-                  {/* Saved Documents Grid OR Clean Empty State */}
-                  {filteredVaultDocs.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {filteredVaultDocs.map((docItem, idx) => {
-                        const isImageThumb = Boolean(
-                          docItem.mimeType?.startsWith("image/") &&
-                            docItem.dataUrl?.startsWith("data:image/"),
-                        );
-                        const def = categoryByDocKey.get(docItem.docKey);
-                        const catLabel =
-                          def?.category === "government"
-                            ? "Govt ID"
-                            : def?.category === "financial"
-                              ? "Financial"
-                              : "Private";
-
-                        return (
-                          <div
-                            key={docItem.id}
-                            data-testid={`vault-doc-card-${docItem.docKey}`}
-                            style={{ "--box-delay": `${Math.min(idx, 6) * 45}ms` } as CSSProperties}
-                            className="flex flex-col justify-between gap-3.5 rounded-2xl border border-glass-edge/70 bg-glass/35 p-4 shadow-xs transition-colors hover:bg-glass/55"
-                          >
-                            <div className="space-y-3">
-                              {/* Title Row */}
-                              <div className="flex items-start justify-between gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setViewingDoc(docItem)}
-                                  className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-                                >
-                                  {isImageThumb ? (
-                                    <img
-                                      src={docItem.dataUrl}
-                                      alt={docItem.label}
-                                      className="h-10 w-10 shrink-0 rounded-xl border border-glass-edge object-cover shadow-xs"
-                                    />
-                                  ) : (
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-glass-edge bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                                      <FileCheck2 className="h-5 w-5" />
-                                    </div>
-                                  )}
-                                  <div className="min-w-0">
-                                    <h3 className="truncate text-sm font-semibold tracking-tight text-foreground group-hover:underline">
-                                      {docItem.label}
-                                    </h3>
-                                    <p className="text-[11px] text-muted-foreground">
-                                      {catLabel} · {docItem.sizeFormatted}
-                                    </p>
-                                  </div>
-                                </button>
-
-                                <span
-                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                                    docItem.syncedToDrive
-                                      ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                      : "border border-glass-edge bg-glass text-muted-foreground"
-                                  }`}
-                                >
-                                  {docItem.syncedToDrive ? "Drive" : "Local"}
-                                </span>
-                              </div>
-
-                              {/* Simple Info Box */}
-                              <div className="space-y-1 rounded-xl border border-glass-edge bg-glass/50 px-3 py-2 text-xs">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="shrink-0 text-muted-foreground">ID</span>
-                                  <span className="truncate font-mono font-medium text-foreground tabular-nums">
-                                    {docItem.documentNumber}
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="shrink-0 text-muted-foreground">Holder</span>
-                                  <span className="truncate font-medium text-foreground">
-                                    {docItem.holderName}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Actions */}
-                            <div className="flex items-center gap-1.5 border-t border-glass-edge/60 pt-3">
-                              <button
-                                type="button"
-                                onClick={() => setViewingDoc(docItem)}
-                                data-testid={`view-doc-btn-${docItem.docKey}`}
-                                className="btn-ink liquid-press inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-semibold"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                <span>View</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  triggerVaultDocumentDownload(docItem);
-                                  toast.success(`Downloaded ${docItem.label}`);
-                                }}
-                                data-testid={`download-doc-btn-${docItem.docKey}`}
-                                aria-label={`Download ${docItem.label}`}
-                                title="Download"
-                                className="glass liquid-press flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-glass-edge text-foreground hover:bg-glass-strong"
-                              >
-                                <Download className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openReplaceModal(docItem)}
-                                aria-label={`Replace ${docItem.label}`}
-                                title="Replace"
-                                className="glass liquid-press flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-glass-edge text-muted-foreground hover:bg-glass-strong hover:text-foreground"
-                              >
-                                <RefreshCw className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteDoc(docItem)}
-                                aria-label={`Delete ${docItem.label}`}
-                                title="Delete"
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center space-y-4 rounded-2xl border border-dashed border-glass-edge/60 bg-glass/20 px-4 py-12 text-center">
-                      <div className="bg-pearl flex h-12 w-12 items-center justify-center rounded-2xl border border-glass-edge text-muted-foreground">
-                        <FileText className="h-6 w-6" />
+            {/* 2. Integrated Vault Stage */}
+            <div ref={vaultStageRef} className="flex flex-1 flex-col">
+              {/* TAB 1: VIEW DOCUMENTS */}
+              {activeTab === "view" && (
+                <div className="flex flex-1 flex-col justify-between gap-5 p-4 sm:p-6">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                          Stored Documents
+                        </h2>
+                        <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                          {filteredVaultDocs.length} shown
+                        </span>
                       </div>
-                      <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-foreground">
-                          {vaultDocs.length === 0 ? "No documents stored" : "No matching documents"}
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          {vaultDocs.length === 0 ? "Add an ID or PDF to start" : "Try another filter or search"}
-                        </p>
-                      </div>
+
                       <button
                         type="button"
                         onClick={() => setActiveTab("add")}
-                        className="btn-ink liquid-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-semibold shadow-sm"
+                        className="glass liquid-press settings-trigger-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-3.5 text-xs font-medium text-foreground hover:bg-glass-strong"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>Add Document</span>
                       </button>
                     </div>
-                  )}
-                </div>
 
-                {/* Integrated Quick-Add Strip */}
-                {unaddedStandardDefs.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-glass-edge/60 pt-4">
-                    <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Quick Add
-                    </span>
-                    {unaddedStandardDefs.map((def) => (
-                      <button
-                        key={def.key}
-                        type="button"
-                        onClick={() => handleQuickAddDocType(def.key)}
-                        data-testid={`upload-doc-btn-${def.key}`}
-                        className="glass liquid-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-glass-edge px-3 text-[11px] font-medium text-foreground hover:bg-glass-strong"
-                      >
-                        <Plus className="h-3 w-3 text-muted-foreground" />
-                        <span>{def.shortLabel}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </GlassCard>
-            )}
+                    {/* Saved Documents List OR Clean Empty State */}
+                    {filteredVaultDocs.length > 0 ? (
+                      <div className="divide-y divide-glass-edge/60 border-t border-glass-edge/60">
+                        {filteredVaultDocs.map((docItem) => {
+                          const isImageThumb = Boolean(
+                            docItem.mimeType?.startsWith("image/") &&
+                              docItem.dataUrl?.startsWith("data:image/"),
+                          );
+                          const def = categoryByDocKey.get(docItem.docKey);
+                          const catLabel =
+                            def?.category === "government"
+                              ? "Govt ID"
+                              : def?.category === "financial"
+                                ? "Financial"
+                                : "Private";
 
-            {/* ================================================================= */}
-            {/* TAB 2: ADD DOCUMENT (12-COL BENTO STUDIO)                         */}
-            {/* ================================================================= */}
-            {activeTab === "add" && (
-              <form
-                onSubmit={handleSaveNewDocument}
-                className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-12"
-              >
-                {/* Left Column (5 cols): Document Classification */}
-                <GlassCard
-                  variant="panel"
-                  padding="none"
-                  className="frost-panel box-lens-open flex h-full flex-col justify-between space-y-5 border border-glass-edge p-4 sm:p-6 md:col-span-5"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-glass-edge/60 pb-3.5">
-                      <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
-                        Document Type
-                      </h2>
-                      <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        {driveConnected ? `Sync: ${driveFolderName}/` : "Local Vault"}
-                      </span>
-                    </div>
+                          return (
+                            <div
+                              key={docItem.id}
+                              data-testid={`vault-doc-card-${docItem.docKey}`}
+                              className="flex flex-col gap-3 px-1 py-3.5 transition-colors hover:bg-foreground/[0.025] sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setViewingDoc(docItem)}
+                                className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                              >
+                                {isImageThumb ? (
+                                  <img
+                                    src={docItem.dataUrl}
+                                    alt={docItem.label}
+                                    className="h-10 w-10 shrink-0 rounded-xl border border-glass-edge object-cover shadow-xs"
+                                  />
+                                ) : (
+                                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-glass-edge bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                    <FileCheck2 className="h-5 w-5" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h3 className="truncate text-sm font-semibold tracking-tight text-foreground group-hover:underline">
+                                      {docItem.label}
+                                    </h3>
+                                    <span
+                                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                        docItem.syncedToDrive
+                                          ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                          : "border border-glass-edge bg-glass text-muted-foreground"
+                                      }`}
+                                    >
+                                      {docItem.syncedToDrive ? "Drive" : "Local"}
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+                                    {catLabel} · {docItem.sizeFormatted} · {docItem.documentNumber} ·{" "}
+                                    {docItem.holderName}
+                                  </p>
+                                </div>
+                              </button>
 
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {VAULT_DOCUMENT_TYPES.map((t) => {
-                        const isSelected = addSelectedKey === t.key;
-                        return (
-                          <button
-                            key={t.key}
-                            type="button"
-                            onClick={() => {
-                              setAddSelectedKey(t.key);
-                              if (t.key !== "private_doc") {
-                                setAddCustomTitle("");
-                              }
-                            }}
-                            className={`liquid-press cursor-pointer rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-all ${
-                              isSelected
-                                ? "btn-ink border-transparent shadow-sm"
-                                : "border-glass-edge bg-glass/40 text-foreground/85 hover:bg-glass/70"
-                            }`}
-                          >
-                            <span className="block truncate font-semibold">{t.shortLabel}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {addSelectedKey === "private_doc" && (
-                      <div>
-                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                          Title
-                        </label>
-                        <input
-                          type="text"
-                          value={addCustomTitle}
-                          onChange={(e) => setAddCustomTitle(e.target.value)}
-                          placeholder="e.g. Health Insurance, Degree"
-                          required
-                          className="glass-input h-10 w-full rounded-xl px-3.5 text-xs outline-none"
-                        />
+                              {/* Inline Actions */}
+                              <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingDoc(docItem)}
+                                  data-testid={`view-doc-btn-${docItem.docKey}`}
+                                  className="btn-ink liquid-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  <span>View</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    triggerVaultDocumentDownload(docItem);
+                                    toast.success(`Downloaded ${docItem.label}`);
+                                  }}
+                                  data-testid={`download-doc-btn-${docItem.docKey}`}
+                                  aria-label={`Download ${docItem.label}`}
+                                  title="Download"
+                                  className="glass liquid-press flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-glass-edge text-foreground hover:bg-glass-strong"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openReplaceModal(docItem)}
+                                  aria-label={`Replace ${docItem.label}`}
+                                  title="Replace"
+                                  className="glass liquid-press flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-glass-edge text-muted-foreground hover:bg-glass-strong hover:text-foreground"
+                                >
+                                  <RefreshCw className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteDoc(docItem)}
+                                  aria-label={`Delete ${docItem.label}`}
+                                  title="Delete"
+                                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center space-y-4 border-t border-glass-edge/60 px-4 py-12 text-center">
+                        <div className="bg-pearl flex h-12 w-12 items-center justify-center rounded-2xl border border-glass-edge text-muted-foreground">
+                          <FileText className="h-6 w-6" />
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-semibold text-foreground">
+                            {vaultDocs.length === 0 ? "No documents stored" : "No matching documents"}
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            {vaultDocs.length === 0 ? "Add an ID or PDF to start" : "Try another filter or search"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("add")}
+                          className="btn-ink liquid-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-semibold shadow-sm"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add Document</span>
+                        </button>
                       </div>
                     )}
                   </div>
 
-                  <div className="rounded-xl border border-glass-edge/60 bg-glass/35 px-3.5 py-2.5 text-[11px] text-muted-foreground">
-                    Stored privately and synced under{" "}
-                    <span className="font-semibold text-foreground">{driveFolderName}/</span> when Drive is connected.
-                  </div>
-                </GlassCard>
-
-                {/* Right Column (7 cols): Identity Details & File Upload */}
-                <GlassCard
-                  variant="panel"
-                  padding="none"
-                  className="frost-panel box-lens-open flex h-full flex-col justify-between space-y-5 border border-glass-edge p-4 sm:p-6 md:col-span-7"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-glass-edge/60 pb-3.5">
-                      <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
-                        Add Document Details
-                      </h2>
-                      <span className="text-[11px] font-medium text-muted-foreground">
-                        PDF, PNG, JPG, WebP
+                  {/* Integrated Quick-Add Strip */}
+                  {unaddedStandardDefs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-glass-edge/60 pt-4">
+                      <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Quick Add
                       </span>
+                      {unaddedStandardDefs.map((def) => (
+                        <button
+                          key={def.key}
+                          type="button"
+                          onClick={() => handleQuickAddDocType(def.key)}
+                          data-testid={`upload-doc-btn-${def.key}`}
+                          className="glass liquid-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-glass-edge px-3 text-[11px] font-medium text-foreground hover:bg-glass-strong"
+                        >
+                          <Plus className="h-3 w-3 text-muted-foreground" />
+                          <span>{def.shortLabel}</span>
+                        </button>
+                      ))}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 2: ADD DOCUMENT (INTEGRATED 2-PANE SPLIT) */}
+              {activeTab === "add" && (
+                <form
+                  onSubmit={handleSaveNewDocument}
+                  className="grid flex-1 grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0"
+                >
+                  {/* Left Pane (5 cols): Document Classification */}
+                  <div className="flex flex-col justify-between space-y-5 p-4 sm:p-6 md:col-span-5">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
+                          Document Type
+                        </h2>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {driveConnected ? `Sync: ${driveFolderName}/` : "Local Vault"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {VAULT_DOCUMENT_TYPES.map((t) => {
+                          const isSelected = addSelectedKey === t.key;
+                          return (
+                            <button
+                              key={t.key}
+                              type="button"
+                              onClick={() => {
+                                setAddSelectedKey(t.key);
+                                if (t.key !== "private_doc") {
+                                  setAddCustomTitle("");
+                                }
+                              }}
+                              className={`liquid-press cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-medium transition-all ${
+                                isSelected
+                                  ? "btn-ink border-transparent shadow-sm"
+                                  : "border-glass-edge/80 bg-glass/30 text-foreground/85 hover:bg-glass/60"
+                              }`}
+                            >
+                              <span className="block truncate font-semibold">{t.shortLabel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {addSelectedKey === "private_doc" && (
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                            Title
+                          </label>
+                          <input
+                            type="text"
+                            value={addCustomTitle}
+                            onChange={(e) => setAddCustomTitle(e.target.value)}
+                            placeholder="e.g. Health Insurance, Degree"
+                            required
+                            className="glass-input h-10 w-full rounded-xl px-3.5 text-xs outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="border-t border-glass-edge/60 pt-3 text-[11px] text-muted-foreground">
+                      Stored privately and synced under{" "}
+                      <span className="font-semibold text-foreground">{driveFolderName}/</span> when Drive is connected.
+                    </p>
+                  </div>
+
+                  {/* Right Pane (7 cols): Identity Details & File Upload */}
+                  <div className="flex flex-col justify-between space-y-5 p-4 sm:p-6 md:col-span-7">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
+                          Add Document Details
+                        </h2>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          PDF, PNG, JPG, WebP
+                        </span>
+                      </div>
 
                     {/* Holder Name & Document ID */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1400,10 +1362,11 @@ function VaultPage() {
                       {isSavingDoc ? "Saving…" : "Save Document"}
                     </button>
                   </div>
-                </GlassCard>
-              </form>
-            )}
-          </div>
+                </div>
+                </form>
+              )}
+            </div>
+          </GlassCard>
         </div>
       )}
 

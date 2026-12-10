@@ -118,7 +118,13 @@ export function computeRealUserStats(uid: string) {
   return { friendsCount, postsCount };
 }
 
-export function ProfileCard({ className = "" }: { className?: string }) {
+export function ProfileCard({
+  className = "",
+  seamless = false,
+}: {
+  className?: string;
+  seamless?: boolean;
+}) {
   const { user } = useAuthState();
   const avatarFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -282,12 +288,8 @@ export function ProfileCard({ className = "" }: { className?: string }) {
     }
   };
 
-  return (
-    <GlassCard
-      variant="panel"
-      padding="md"
-      className={`frost-panel relative overflow-visible space-y-6 ${className}`}
-    >
+  const content = (
+    <div className={seamless ? `space-y-6 ${className}` : "space-y-6"}>
       {/* Hero Section: Avatar & Real Instagram/WhatsApp Counters Strip */}
       <div className="flex flex-col items-center pt-2">
         {/* Circular Avatar with Camera overlay (Camera ONLY appears when in edit section) */}
@@ -598,6 +600,18 @@ export function ProfileCard({ className = "" }: { className?: string }) {
           </button>
         </div>
       )}
+    </div>
+  );
+
+  if (seamless) return content;
+
+  return (
+    <GlassCard
+      variant="panel"
+      padding="md"
+      className={`frost-panel relative overflow-visible ${className}`}
+    >
+      {content}
     </GlassCard>
   );
 }

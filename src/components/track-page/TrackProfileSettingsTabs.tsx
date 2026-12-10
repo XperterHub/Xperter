@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Calculator,
   Check,
@@ -9,7 +9,6 @@ import {
   Upload,
   Wallet,
 } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -191,23 +190,16 @@ export function TrackSettingsTab({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Monthly Income Card */}
-      <GlassCard
-        variant="panel"
-        padding="md"
-        style={{ "--box-delay": "70ms" } as CSSProperties}
-        className="frost-panel box-lens-open flex flex-col justify-between space-y-4 border border-glass-edge p-5"
-      >
-        <div className="flex items-center gap-2.5 border-b border-glass-edge/60 pb-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-          </span>
+    <div className="divide-y divide-glass-edge">
+      {/* Monthly Income Section */}
+      <div className="space-y-4 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5">
+          <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
           <h2 className="text-base font-medium text-foreground">Monthly Income</h2>
         </div>
 
         <form onSubmit={handleSaveSalary} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="prof-salary"
@@ -230,14 +222,14 @@ export function TrackSettingsTab({
               />
             </div>
 
-            <div className="glass flex flex-col justify-center rounded-xl border border-glass-edge px-3.5 py-2">
+            <div className="flex flex-col justify-center border-l-0 sm:border-l sm:border-glass-edge/60 sm:pl-4">
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <Calculator className="h-3 w-3" aria-hidden="true" />
                 Annual Take-Home
               </span>
               <p
                 data-testid="profile-annual-salary"
-                className="text-base font-semibold tabular-nums text-foreground"
+                className="mt-0.5 text-base font-semibold tabular-nums text-foreground"
               >
                 {formatCurrency(annualSalary, settings.currencySymbol)}
               </p>
@@ -260,16 +252,11 @@ export function TrackSettingsTab({
             </Button>
           </div>
         </form>
-      </GlassCard>
+      </div>
 
       {/* Currency & Ledger Data Management */}
-      <GlassCard
-        variant="panel"
-        padding="md"
-        style={{ "--box-delay": "110ms" } as CSSProperties}
-        className="frost-panel box-lens-open flex flex-col justify-between space-y-4 border border-glass-edge p-5"
-      >
-        <div className="glass flex items-center justify-between gap-3 rounded-2xl border border-glass-edge px-3.5 py-2.5">
+      <div className="space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Coins className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="text-xs font-medium text-foreground">Currency</span>
@@ -277,7 +264,7 @@ export function TrackSettingsTab({
           <div
             role="radiogroup"
             aria-label="Currency symbol"
-            className="inline-flex items-center rounded-full border border-glass-edge bg-glass/70 p-0.5"
+            className="inline-flex items-center rounded-full border border-glass-edge bg-glass/60 p-0.5"
           >
             {CURRENCY_OPTIONS.map((sym) => {
               const selected = settings.currencySymbol === sym;
@@ -305,7 +292,7 @@ export function TrackSettingsTab({
           </div>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 border-t border-glass-edge/60 pt-4">
           <div className="flex items-center gap-2">
             <FolderSync className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <h2 className="text-xs font-medium text-foreground">
@@ -356,7 +343,7 @@ export function TrackSettingsTab({
             </Button>
           </div>
         </div>
-      </GlassCard>
+      </div>
     </div>
   );
 }

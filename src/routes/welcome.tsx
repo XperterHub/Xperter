@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -230,16 +230,15 @@ function Welcome() {
     >
       <SilkBackground />
 
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
-        {/* ================================================================= */}
-        {/* 1. UNIFIED MASTER ACCOUNT COMMAND HEADER                          */}
-        {/* ================================================================= */}
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col pb-6">
+        {/* UNIFIED LIQUID GLASS ACCOUNT SHELL */}
         <GlassCard
           variant="panel"
           padding="none"
-          className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
+          className="frost-panel box-lens-open flex flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
         >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          {/* 1. Unified Command Header Band */}
+          <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             {/* Left: Identity & Active Email */}
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
@@ -260,8 +259,8 @@ function Welcome() {
               </div>
             </div>
 
-            {/* Center: Divided Cross-Workspace Triad */}
-            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[440px]">
+            {/* Center: Integrated Stat Triad */}
+            <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[400px]">
               <div className="px-3">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Salary
@@ -303,129 +302,109 @@ function Welcome() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-4 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors"
+                className="glass liquid-press settings-trigger-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-glass-edge px-4 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign out</span>
               </button>
             </div>
           </div>
-        </GlassCard>
 
-        {/* ================================================================= */}
-        {/* 2. 12-COLUMN MASTER ACCOUNT BENTO WORKSPACE                       */}
-        {/* ================================================================= */}
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-12">
-          {/* Left Column (6 cols tablet / 5 cols desktop): Master Identity & Contact Card */}
-          <div className="space-y-5 md:col-span-6 lg:col-span-5">
-            <ProfileCard className="box-lens-open border border-glass-edge" />
+          {/* 2. Integrated Two-Pane Account Workspace */}
+          <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
+            {/* Left Pane (6 cols tablet / 5 cols desktop): Identity + Connected Pages */}
+            <div className="divide-y divide-glass-edge md:col-span-6 lg:col-span-5">
+              <div className="p-5 sm:p-6">
+                <ProfileCard seamless />
+              </div>
 
-            {/* Connected Workspaces Quick Summary */}
-            <GlassCard
-              variant="panel"
-              padding="none"
-              style={{ "--box-delay": "90ms" } as CSSProperties}
-              className="frost-panel box-lens-open border border-glass-edge p-4"
-            >
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Connected Pages
-              </h2>
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <Link
-                  to="/app/page-2"
-                  className="glass liquid-press flex items-center gap-2.5 rounded-xl border border-glass-edge px-3 py-2.5 hover:bg-glass-strong"
-                >
-                  <CloudUpload className="h-4 w-4 shrink-0 text-primary" />
-                  <div className="min-w-0">
-                    <span className="block font-semibold text-foreground">Cloudup</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
+              <div className="p-5 sm:p-6">
+                <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Connected Pages
+                </h2>
+                <div className="divide-y divide-glass-edge/60 text-xs">
+                  <Link
+                    to="/app/page-2"
+                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <CloudUpload className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="font-semibold text-foreground">Cloudup</span>
+                    </div>
+                    <span className="truncate text-[11px] text-muted-foreground">
                       {driveConnected ? `${cloudFolderName}/` : "Offline"}
                     </span>
-                  </div>
-                </Link>
+                  </Link>
 
-                <Link
-                  to="/app/page-3"
-                  className="glass liquid-press flex items-center gap-2.5 rounded-xl border border-glass-edge px-3 py-2.5 hover:bg-glass-strong"
-                >
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                  <div className="min-w-0">
-                    <span className="block font-semibold text-foreground">Task</span>
-                    <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                  <Link
+                    to="/app/page-3"
+                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="font-semibold text-foreground">Task</span>
+                    </div>
+                    <span className="truncate text-[11px] tabular-nums text-muted-foreground">
                       {tasksCount} active
                     </span>
-                  </div>
-                </Link>
+                  </Link>
 
-                <Link
-                  to="/app/page-4"
-                  className="glass liquid-press flex items-center gap-2.5 rounded-xl border border-glass-edge px-3 py-2.5 hover:bg-glass-strong"
-                >
-                  <FolderLock className="h-4 w-4 shrink-0 text-amber-500" />
-                  <div className="min-w-0">
-                    <span className="block font-semibold text-foreground">Vault</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                  <Link
+                    to="/app/page-4"
+                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <FolderLock className="h-4 w-4 shrink-0 text-amber-500" />
+                      <span className="font-semibold text-foreground">Vault</span>
+                    </div>
+                    <span className="truncate text-[11px] text-muted-foreground">
                       {vaultHasPass ? vaultFolderName : "Unset"}
                     </span>
-                  </div>
-                </Link>
+                  </Link>
 
-                <Link
-                  to="/app/page-5"
-                  className="glass liquid-press flex items-center gap-2.5 rounded-xl border border-glass-edge px-3 py-2.5 hover:bg-glass-strong"
-                >
-                  <TrendingUp className="h-4 w-4 shrink-0 text-emerald-500" />
-                  <div className="min-w-0">
-                    <span className="block font-semibold text-foreground">Track</span>
-                    <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                  <Link
+                    to="/app/page-5"
+                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <TrendingUp className="h-4 w-4 shrink-0 text-emerald-500" />
+                      <span className="font-semibold text-foreground">Track</span>
+                    </div>
+                    <span className="truncate text-[11px] tabular-nums text-muted-foreground">
                       {trackState.expenses.length} logs
                     </span>
-                  </div>
-                </Link>
+                  </Link>
 
-                <Link
-                  to="/app/page-6"
-                  className="glass liquid-press col-span-2 flex items-center justify-between gap-2.5 rounded-xl border border-glass-edge px-3 py-2.5 hover:bg-glass-strong"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <span className="block font-semibold text-foreground">Halo</span>
-                      <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
-                        {haloState.sessions.length} sessions · {haloState.notes.length} notes
-                      </span>
+                  <Link
+                    to="/app/page-6"
+                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground/[0.025]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="font-semibold text-foreground">Halo</span>
                     </div>
-                  </div>
-                  <span className="rounded-full border border-glass-edge bg-glass/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    Focus Hub
-                  </span>
-                </Link>
-              </div>
-            </GlassCard>
-          </div>
-
-          {/* Right Column (6 cols tablet / 7 cols desktop): Personal Details + Shifted Track Settings */}
-          <div className="space-y-5 md:col-span-6 lg:col-span-7">
-            {/* Personal Identity Details (Shared with Document Vault) */}
-            <GlassCard
-              variant="panel"
-              padding="none"
-              style={{ "--box-delay": "50ms" } as CSSProperties}
-              className="frost-panel box-lens-open border border-glass-edge p-5"
-            >
-              <div className="flex items-center justify-between border-b border-glass-edge/60 pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-glass-edge bg-glass/70 text-foreground">
-                    <UserRound className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <h2 className="text-base font-medium text-foreground">Personal Details</h2>
+                    <span className="truncate text-[11px] tabular-nums text-muted-foreground">
+                      {haloState.sessions.length} sessions · {haloState.notes.length} notes
+                    </span>
+                  </Link>
                 </div>
-                <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                  Vault Synced
-                </span>
               </div>
+            </div>
 
-              <form onSubmit={handleSavePersonalDetailsForm} className="mt-4 space-y-3.5">
+            {/* Right Pane (6 cols tablet / 7 cols desktop): Personal Details + Finance Settings */}
+            <div className="divide-y divide-glass-edge md:col-span-6 lg:col-span-7">
+              <div className="p-5 sm:p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <UserRound className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <h2 className="text-base font-medium text-foreground">Personal Details</h2>
+                  </div>
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    Vault Synced
+                  </span>
+                </div>
+
+                <form onSubmit={handleSavePersonalDetailsForm} className="mt-4 space-y-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label
@@ -595,22 +574,23 @@ function Welcome() {
                     <span>Save Details</span>
                   </button>
                 </div>
-              </form>
-            </GlassCard>
+                </form>
+              </div>
 
-            {/* Shifted Finance & Track Controls (Income, Currency, CSV Portability) */}
-            <TrackSettingsTab
-              settings={trackState.settings}
-              profile={trackState.profile}
-              onSaveProfile={(next) => handleSaveProfile(next, false)}
-              onAutoSyncProfile={(next) => handleSaveProfile(next, true)}
-              onSaveSettings={handleSaveSettings}
-              onExportCsv={handleExportCsv}
-              onImportCsvFile={handleImportCsvFile}
-              onRequestClearAll={() => setConfirmBlankOpen(true)}
-            />
+              {/* Shifted Finance & Track Controls (Income, Currency, CSV Portability) */}
+              <TrackSettingsTab
+                settings={trackState.settings}
+                profile={trackState.profile}
+                onSaveProfile={(next) => handleSaveProfile(next, false)}
+                onAutoSyncProfile={(next) => handleSaveProfile(next, true)}
+                onSaveSettings={handleSaveSettings}
+                onExportCsv={handleExportCsv}
+                onImportCsvFile={handleImportCsvFile}
+                onRequestClearAll={() => setConfirmBlankOpen(true)}
+              />
+            </div>
           </div>
-        </div>
+        </GlassCard>
       </div>
 
       <TrackConfirmDialog

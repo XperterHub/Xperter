@@ -1,6 +1,5 @@
 import { type CSSProperties } from "react";
 import { Edit3, PiggyBank, Plus, Repeat, Trash2, Wallet } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -30,13 +29,11 @@ export function TrackInvestmentsTab({
   const isMobile = useIsMobile();
 
   return (
-    <div className="space-y-4">
+    <div className="divide-y divide-glass-edge">
       {/* Unified 4-Column Divided KPI Band */}
-      <GlassCard
-        variant="panel"
-        padding="none"
+      <div
         style={{ "--box-delay": "0ms" } as CSSProperties}
-        className="frost-panel box-lens-open grid grid-cols-2 divide-y divide-glass-edge border border-glass-edge lg:grid-cols-4 lg:divide-x lg:divide-y-0"
+        className="grid grid-cols-2 divide-y divide-glass-edge lg:grid-cols-4 lg:divide-x lg:divide-y-0"
       >
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
@@ -85,15 +82,10 @@ export function TrackInvestmentsTab({
             {snapshot.activeAutoPaymentsCount}
           </p>
         </div>
-      </GlassCard>
+      </div>
 
       {/* Investments List */}
-      <GlassCard
-        variant="panel"
-        padding="md"
-        style={{ "--box-delay": "90ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge"
-      >
+      <div className="p-4 sm:p-6">
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <h2 className="text-base font-medium text-foreground">
             Investments &amp; Auto-Pay Rules — {snapshot.monthLabel}
@@ -224,7 +216,7 @@ export function TrackInvestmentsTab({
               </table>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-glass-edge bg-glass/60 px-4 py-3 text-xs">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-glass-edge/60 pt-3.5 text-xs">
               <span className="text-muted-foreground">
                 Salary left after planned budgets &amp; auto-investments
               </span>
@@ -292,7 +284,7 @@ export function TrackInvestmentsTab({
               ))}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-glass-edge bg-glass/60 px-4 py-3 text-xs">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-glass-edge/60 pt-3.5 text-xs">
               <span className="text-muted-foreground">
                 Salary left after planned budgets &amp; auto-investments
               </span>
@@ -302,7 +294,7 @@ export function TrackInvestmentsTab({
             </div>
           </>
         )}
-      </GlassCard>
+      </div>
     </div>
   );
 }

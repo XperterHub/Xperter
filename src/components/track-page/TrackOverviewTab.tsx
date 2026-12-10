@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import {
   Activity,
@@ -16,7 +15,6 @@ import {
   PiggyBank,
   Wallet,
 } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -194,16 +192,11 @@ export function TrackOverviewTab({
   const ActiveGraphIcon = activeGraphMeta.icon;
 
   return (
-    <div className="space-y-4">
+    <div className="divide-y divide-glass-edge">
       {/* Tier 1: Unified Executive Pulse + Company Claims Rail */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+      <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
         {/* Left: Unified Spent & Remaining Financial Pulse Surface */}
-        <GlassCard
-          variant="panel"
-          padding="none"
-          style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-4 sm:p-6 md:col-span-7 lg:col-span-8"
-        >
+        <div className="flex flex-col justify-between p-4 sm:p-6 md:col-span-7 lg:col-span-8">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-glass-edge">
             {/* Metric 1: Spent this month */}
             <div className="flex flex-col justify-between gap-4 sm:pr-6">
@@ -335,15 +328,10 @@ export function TrackOverviewTab({
               </div>
             </div>
           )}
-        </GlassCard>
+        </div>
 
         {/* Right: Company Claims Rail */}
-        <GlassCard
-          variant="panel"
-          padding="none"
-          style={{ "--box-delay": "70ms" } as CSSProperties}
-          className="frost-panel box-lens-open flex flex-col justify-between border border-glass-edge p-4 sm:p-5 md:col-span-5 lg:col-span-4"
-        >
+        <div className="flex flex-col justify-between p-4 sm:p-6 md:col-span-5 lg:col-span-4">
           <div>
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -397,7 +385,7 @@ export function TrackOverviewTab({
             </div>
           </div>
 
-          <div className="mt-3 rounded-2xl border border-glass-edge bg-glass/60 px-3.5 py-2.5">
+          <div className="mt-3 border-t border-glass-edge/60 pt-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-muted-foreground">
                 Net after approved
@@ -410,16 +398,13 @@ export function TrackOverviewTab({
               </span>
             </div>
           </div>
-        </GlassCard>
+        </div>
       </div>
 
       {/* Tier 2: Full-Width Executive Graph Viewer with Unified Dropdown Switcher */}
-      <GlassCard
-        variant="panel"
-        padding="none"
+      <div
         data-testid="track-graph-viewer"
-        style={{ "--box-delay": "130ms" } as CSSProperties}
-        className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-6"
+        className="p-4 sm:p-6"
       >
         <div className="flex flex-col justify-between gap-3 border-b border-glass-edge pb-4 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -580,18 +565,18 @@ export function TrackOverviewTab({
                   />
                 </Suspense>
 
-                <div className="grid grid-cols-2 gap-2.5 border-t border-glass-edge pt-3.5 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="grid grid-cols-2 divide-y divide-glass-edge/60 border-t border-glass-edge pt-3.5 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
                   {snapshot.paymentMethodBreakdown.map((pm) => {
                     const shareStr =
                       snapshot.monthSpent !== 0 ? formatPercent(pm.shareOfMonth, 0) : "0%";
                     return (
                       <div
                         key={pm.method}
-                        className="glass flex flex-col justify-between rounded-2xl border border-glass-edge px-3 py-2.5 text-xs"
+                        className="flex flex-col justify-between px-3 py-2 text-xs"
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="truncate font-medium text-foreground">{pm.method}</span>
-                          <span className="tabular-nums text-[10px] text-muted-foreground">
+                          <span className="text-[10px] tabular-nums text-muted-foreground">
                             {shareStr}
                           </span>
                         </div>
@@ -606,7 +591,7 @@ export function TrackOverviewTab({
             )}
           </div>
         </div>
-      </GlassCard>
+      </div>
     </div>
   );
 }

@@ -10,7 +10,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -142,11 +141,9 @@ export function TrackExpensesTab({
   };
 
   return (
-    <GlassCard
-      variant="panel"
-      padding="none"
+    <div
       style={{ "--box-delay": "0ms" } as CSSProperties}
-      className="frost-panel box-lens-open overflow-hidden border border-glass-edge"
+      className="divide-y divide-glass-edge overflow-hidden"
     >
       {/* Top Action & Search Strip */}
       <div className="flex flex-col gap-3 border-b border-glass-edge p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
@@ -653,6 +650,6 @@ export function TrackExpensesTab({
             </div>
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }

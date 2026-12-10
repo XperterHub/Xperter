@@ -459,50 +459,49 @@ export function TodoView() {
         className="hidden"
         onChange={(e) => void handleAddCustomRingtone(e)}
       />
-      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
-        {/* ================================================================= */}
-        {/* 1. UNIFIED COMMAND HEADER & FILTER DOCK                           */}
-        {/* ================================================================= */}
+      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col pb-6">
+        {/* UNIFIED LIQUID GLASS TASK MATRIX SHELL */}
         <GlassCard
           variant="panel"
           padding="none"
-          className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
+          className="frost-panel box-lens-open flex flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
         >
-          {/* Upper Row: Identity + Divided Stats Triad + Progress & Settings */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left: Icon + Title + Subtitle */}
-            <div className="flex min-w-0 items-center gap-3.5">
-              <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
-                <CheckCircle2 className="h-5 w-5 text-primary" />
+          {/* 1. Command Header Band */}
+          <div className="flex flex-col gap-4 p-4 sm:p-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              {/* Left: Icon + Title */}
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="bg-pearl flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-glass-edge shadow-sm">
+                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                    Task Matrix
+                  </h1>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                  Task Matrix
-                </h1>
-              </div>
-            </div>
 
-            {/* Center: Divided Task Summary Triad */}
-            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center lg:max-w-[420px]">
-              <div className="px-3">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Pending
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                  {habitsCount + tasksCount}
-                </strong>
-              </div>
-              <div className="px-3">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Habits
-                </span>
-                <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
-                  {habitsCount}
-                </strong>
-              </div>
-              <div className="px-3">
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Done
+              {/* Center: Integrated Task Summary Triad */}
+              <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center lg:max-w-[380px]">
+                <div className="px-3">
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Pending
+                  </span>
+                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
+                    {habitsCount + tasksCount}
+                  </strong>
+                </div>
+                <div className="px-3">
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Habits
+                  </span>
+                  <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-foreground">
+                    {habitsCount}
+                  </strong>
+                </div>
+                <div className="px-3">
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Done
                 </span>
                 <strong className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                   {completedCount}/{totalCount}
@@ -700,8 +699,8 @@ export function TodoView() {
             </div>
           </div>
 
-          {/* Integrated Bottom Filter & Controls Dock */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge pt-3.5">
+          {/* Integrated Filter & Controls Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge/60 pt-3.5">
             {/* Sliding-Pill Filter Tabs */}
             <div className="relative inline-grid max-w-full grid-cols-4 items-center rounded-full border border-glass-edge bg-glass/50 p-1">
               <div
@@ -884,19 +883,12 @@ export function TodoView() {
               )}
             </div>
           </div>
-        </GlassCard>
+          </div>
 
-        {/* ================================================================= */}
-        {/* 2. 12-COLUMN BENTO WORKSPACE: CAPTURE STUDIO + TASK BOARD         */}
-        {/* ================================================================= */}
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-12">
-          {/* Left Rail (5 cols): Integrated Capture Studio (Auto Plan + Quick Add) */}
-          <GlassCard
-            variant="panel"
-            padding="none"
-            style={{ "--box-delay": "50ms" } as CSSProperties}
-            className="frost-panel box-lens-open space-y-4 border border-glass-edge p-4 sm:p-5 md:col-span-5"
-          >
+          {/* 2. Integrated Split Workspace: Capture Studio + Task Matrix Board */}
+          <div className="grid grid-cols-1 divide-y divide-glass-edge md:grid-cols-12 md:divide-x md:divide-y-0">
+            {/* Left Pane (5 cols): Capture Studio (Auto Plan + Quick Add) */}
+            <div className="space-y-5 p-4 sm:p-6 md:col-span-5">
             {/* Auto Plan Section */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -1021,64 +1013,59 @@ export function TodoView() {
                 </Button>
               </form>
             </div>
-          </GlassCard>
-
-          {/* Right Stage (7 cols): Unified Task & Habit Matrix Board */}
-          <GlassCard
-            variant="panel"
-            padding="none"
-            style={{ "--box-delay": "90ms" } as CSSProperties}
-            className="frost-panel box-lens-open flex min-h-[330px] flex-col border border-glass-edge p-4 sm:p-5 md:col-span-7"
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-glass-edge/60 pb-3.5">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                  {filter === "all"
-                    ? "All Items"
-                    : filter === "habits"
-                    ? "Active Habits"
-                    : filter === "tasks"
-                    ? "Active Tasks"
-                    : "Completed"}
-                </h2>
-                <span className="rounded-full border border-glass-edge bg-glass/60 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                  {visibleTodos.length} shown
-                </span>
-              </div>
-              {priorityFilter !== "all" && (
-                <button
-                  type="button"
-                  onClick={() => setPriorityFilter("all")}
-                  className="text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  Clear filter
-                </button>
-              )}
             </div>
 
-            <div ref={taskStageRef} className="mt-4 flex flex-1 flex-col gap-2.5">
-              {visibleTodos.length === 0 ? (
-                <div className="my-auto flex flex-col items-center justify-center rounded-2xl border border-dashed border-glass-edge/60 bg-glass/20 px-4 py-12 text-center text-muted-foreground">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border/60 bg-foreground/5 text-muted-foreground">
-                    <CheckCircle2 className="h-5 w-5 opacity-60" />
-                  </div>
-                  <h3 className="mt-3 text-sm font-semibold text-foreground">
-                    {filter === "completed"
-                      ? "No completed tasks"
+            {/* Right Pane (7 cols): Unified Task & Habit Matrix List */}
+            <div className="flex min-h-[340px] flex-col p-4 sm:p-6 md:col-span-7">
+              <div className="flex items-center justify-between gap-2 pb-3.5">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    {filter === "all"
+                      ? "All Items"
                       : filter === "habits"
-                      ? "No active habits"
-                      : "No tasks"}
-                  </h3>
+                      ? "Active Habits"
+                      : filter === "tasks"
+                      ? "Active Tasks"
+                      : "Completed"}
+                  </h2>
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    {visibleTodos.length} shown
+                  </span>
                 </div>
-              ) : (
-                visibleTodos.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => handleToggle(item.id)}
-                    className={`group relative flex cursor-pointer flex-col gap-3 rounded-2xl border border-glass-edge/70 bg-glass/35 p-3.5 transition-all duration-300 hover:bg-glass/60 sm:flex-row sm:items-center sm:justify-between ${
-                      item.completed ? "opacity-65" : "opacity-100"
-                    }`}
+                {priorityFilter !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setPriorityFilter("all")}
+                    className="cursor-pointer text-[11px] font-medium text-muted-foreground hover:text-foreground"
                   >
+                    Clear filter
+                  </button>
+                )}
+              </div>
+
+              <div ref={taskStageRef} className="flex flex-1 flex-col divide-y divide-glass-edge/60 border-t border-glass-edge/60">
+                {visibleTodos.length === 0 ? (
+                  <div className="my-auto flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border/60 bg-foreground/5 text-muted-foreground">
+                      <CheckCircle2 className="h-5 w-5 opacity-60" />
+                    </div>
+                    <h3 className="mt-3 text-sm font-semibold text-foreground">
+                      {filter === "completed"
+                        ? "No completed tasks"
+                        : filter === "habits"
+                        ? "No active habits"
+                        : "No tasks"}
+                    </h3>
+                  </div>
+                ) : (
+                  visibleTodos.map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => handleToggle(item.id)}
+                      className={`group relative flex cursor-pointer flex-col gap-3 px-1.5 py-3.5 transition-colors hover:bg-foreground/[0.025] sm:flex-row sm:items-center sm:justify-between ${
+                        item.completed ? "opacity-65" : "opacity-100"
+                      }`}
+                    >
                     {/* Left: Checkbox + Title + Days row */}
                     <div className="flex min-w-0 items-center gap-3">
                       <button
@@ -1225,9 +1212,10 @@ export function TodoView() {
                   </div>
                 ))
               )}
+              </div>
             </div>
-          </GlassCard>
-        </div>
+          </div>
+        </GlassCard>
       </div>
 
       {/* Auto-Plan Review Modal */}

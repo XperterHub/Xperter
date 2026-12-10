@@ -430,31 +430,33 @@ export function TrackView() {
       data-testid="track-page-root"
       className="glass-scroll relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden px-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-16 md:px-8 md:pt-16 lg:px-10 lg:pl-20 lg:py-8"
     >
-      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 pb-6">
-        {/* Unified Command Header & Integrated Tab Dock */}
+      <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col pb-6">
+        {/* UNIFIED LIQUID GLASS TRACK WORKSPACE SHELL */}
         <GlassCard
           variant="panel"
           padding="none"
           style={{ "--box-delay": "0ms" } as CSSProperties}
-          className="frost-panel box-lens-open border border-glass-edge p-4 sm:p-5"
+          className="frost-panel box-lens-open flex flex-col divide-y divide-glass-edge overflow-hidden border border-glass-edge"
         >
-          {/* Upper Row: Title + Cash Flow Triad + Month Switcher & CTA */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left: Clean Brand & Current Date */}
-            <div className="min-w-0 shrink-0">
-              <h1 className="text-2xl font-light tracking-[-0.03em] text-foreground sm:text-3xl">
-                Track
-              </h1>
-              <p
-                suppressHydrationWarning
-                className="mt-0.5 text-xs tabular-nums text-muted-foreground"
-              >
-                {formatReadableDate(todayIso)}
-              </p>
-            </div>
+          {/* Unified Command Header & Tab Bar */}
+          <div className="p-4 sm:p-6">
+            {/* Upper Row: Title + Cash Flow Triad + Month Switcher & CTA */}
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              {/* Left: Clean Brand & Current Date */}
+              <div className="min-w-0 shrink-0">
+                <h1 className="text-2xl font-light tracking-[-0.03em] text-foreground sm:text-3xl">
+                  Track
+                </h1>
+                <p
+                  suppressHydrationWarning
+                  className="mt-0.5 text-xs tabular-nums text-muted-foreground"
+                >
+                  {formatReadableDate(todayIso)}
+                </p>
+              </div>
 
-            {/* Center: Structured Cash-Flow Triad (Salary | Invested | Savings left) */}
-            <div className="glass grid w-full grid-cols-3 divide-x divide-glass-edge rounded-2xl border border-glass-edge py-2 text-center sm:text-left lg:mx-2 lg:max-w-[440px]">
+              {/* Center: Integrated Cash-Flow Triad */}
+              <div className="grid w-full grid-cols-3 divide-x divide-glass-edge text-center sm:text-left lg:mx-2 lg:max-w-[400px]">
               <div className="px-3 sm:px-4">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                   Salary
@@ -589,7 +591,7 @@ export function TrackView() {
           </div>
 
           {/* Integrated Bottom Navigation Dock */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge pt-3.5">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-glass-edge/60 pt-3.5">
             <div
               role="tablist"
               aria-label="Track sections"
@@ -618,20 +620,21 @@ export function TrackView() {
               })}
             </div>
 
-            <div className="hidden items-center gap-2 text-[11px] tabular-nums text-muted-foreground sm:flex">
-              <span className="rounded-full border border-glass-edge bg-glass/45 px-2.5 py-1">
+            <div className="hidden items-center gap-3 text-[11px] tabular-nums text-muted-foreground sm:flex">
+              <span>
                 {snapshot.transactionCount} expense{snapshot.transactionCount === 1 ? "" : "s"}
               </span>
-              <span className="rounded-full border border-glass-edge bg-glass/45 px-2.5 py-1">
+              <span aria-hidden="true">·</span>
+              <span>
                 {snapshot.activeAutoPaymentsCount} auto-pay plan
                 {snapshot.activeAutoPaymentsCount === 1 ? "" : "s"}
               </span>
             </div>
           </div>
-        </GlassCard>
+          </div>
 
-        {/* Active Section Panel with GSAP Liquid Glass Transition */}
-        <div ref={tabPanelRef}>
+          {/* Active Section Panel with GSAP Liquid Glass Transition */}
+          <div ref={tabPanelRef}>
           <div key={activeTab} className="track-tab-stage">
             {activeTab === "overview" && (
             <TrackOverviewTab
@@ -682,6 +685,7 @@ export function TrackView() {
           )}
           </div>
         </div>
+        </GlassCard>
       </div>
 
       {/* Liquid Glass Modals & Confirmations */}
